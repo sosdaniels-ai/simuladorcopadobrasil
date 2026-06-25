@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador de Copa do Brasil — Teste sua sorte</title>
+<style>
+:root{
+  --bg: #0A0C0B;
+  --surface: #131715;
+  --surface2: #181D1A;
+  --line: #232A26;
+  --accent: #3DDC84;
+  --accent-dim: #224434;
+  --gold: #E8B923;
+  --danger: #FF4757;
+  --ink: #EDF2EF;
+  --ink-dim: #8B9690;
+  --ink-faint: #4D5650;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height:100vh;
+}
+.display{ font-family: 'Arial Narrow', 'Oswald', sans-serif; font-weight:800; letter-spacing:0.3px; }
+.mono{ font-family: 'SF Mono', 'Roboto Mono', monospace; }
+
+.bg-glow{
+  position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(900px 500px at 50% -10%, rgba(61,220,132,0.10), transparent 60%),
+    var(--bg);
+}
+
+.app{ max-width:560px; margin:0 auto; padding:0 18px 90px; position:relative; }
+
+/* ---------- HEADER ---------- */
+header.top{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:20px 0; border-bottom:1px solid var(--line);
+  margin-bottom: 4px;
+}
+.brand{ display:flex; align-items:center; gap:10px; }
+.brand .crest{
+  width:32px; height:32px; border-radius:8px;
+  background: linear-gradient(135deg, var(--accent), #1FA75C);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; color:#04140A; font-size:13px; font-family:'Arial Narrow',sans-serif;
+}
+.brand-name{ font-size:14px; letter-spacing:0.5px; font-weight:700; color:var(--ink); line-height:1.2; }
+.brand-name span{ display:block; font-size:10px; color:var(--ink-dim); font-weight:500; letter-spacing:1.5px; text-transform:uppercase; margin-top:1px;}
+
+/* ---------- SCREENS ---------- */
+.screen{ display:none; animation: fadeUp .4s ease; }
+.screen.active{ display:block; }
+@keyframes fadeUp{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+
+/* ---------- BUTTONS ---------- */
+.btn{
+  font-family: inherit; font-weight:700; letter-spacing:0.2px;
+  font-size:14px; padding:13px 22px; border-radius:10px; border:none; cursor:pointer;
+  transition: transform .12s ease, filter .12s ease; display:inline-flex; align-items:center; justify-content:center; gap:8px;
+}
+.btn-accent{ background: var(--accent); color:#04140A; }
+.btn-accent:hover{ filter:brightness(1.08); }
+.btn-accent:active{ transform:scale(0.98); }
+.btn-ghost{ background: transparent; border:1px solid var(--line); color:var(--ink); }
+.btn-ghost:hover{ border-color: var(--accent); color:var(--accent); }
+.btn-block{ width:100%; }
+.btn:disabled{ opacity:0.35; cursor:not-allowed; }
+.link-btn{
+  background:none; border:none; color:var(--ink-dim); font-size:12.5px; cursor:pointer;
+  text-decoration:underline; font-family:inherit; padding:6px;
+}
+.link-btn:hover{ color:var(--accent); }
+.link-btn:disabled{ opacity:0.3; cursor:not-allowed; text-decoration:none; }
+
+/* ---------- HOME ---------- */
+.hero{ text-align:center; padding:54px 0 8px; }
+.hero .eyebrow{
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:11px; letter-spacing:2px; text-transform:uppercase;
+  color:var(--accent); margin-bottom:18px; font-weight:700;
+  background:var(--accent-dim); padding:6px 12px; border-radius:20px;
+}
+.hero h1{
+  font-size:38px; line-height:1.08; font-weight:800; color:var(--ink); letter-spacing:-0.5px;
+}
+.hero h1 em{ font-style:normal; color:var(--accent); }
+.hero p.lede{
+  max-width:420px; margin:18px auto 0; font-size:15px; color:var(--ink-dim); line-height:1.6;
+}
+.hero-actions{ margin:34px 0 10px; }
+
+.feature-grid{ display:flex; flex-direction:column; gap:10px; margin-top:40px; }
+.feature-row{
+  display:flex; gap:14px; padding:14px 16px; background:var(--surface); border:1px solid var(--line);
+  border-radius:12px; align-items:flex-start;
+}
+.feature-row .ico{ font-size:20px; line-height:1; margin-top:1px; }
+.feature-row h3{ font-size:14px; color:var(--ink); margin-bottom:2px; }
+.feature-row p{ font-size:12.5px; color:var(--ink-dim); line-height:1.4; }
+
+/* ---------- SETUP (nome do time + tática) ---------- */
+.setup-section{ margin:28px 0; }
+.setup-label{
+  font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-dim);
+  font-weight:700; margin-bottom:10px;
+}
+.team-name-input{
+  width:100%; background:var(--surface); border:1.5px solid var(--line); border-radius:10px;
+  padding:14px 16px; font-size:16px; color:var(--ink); font-family:inherit;
+}
+.team-name-input::placeholder{ color: var(--ink-faint); }
+.team-name-input:focus{ outline:none; border-color:var(--accent); }
+.team-name-preview{
+  font-size:12px; color:var(--ink-dim); margin-top:8px;
+}
+.team-name-preview b{ color:var(--accent); }
+
+.tactic-grid{ display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+
+.difficulty-toggle{ display:flex; flex-direction:column; gap:10px; }
+.diff-option{
+  background:var(--surface); border:1.5px solid var(--line); border-radius:12px; padding:14px 16px;
+  text-align:left; cursor:pointer; font-family:inherit; transition: all .15s ease; color:var(--ink);
+}
+.diff-option:hover{ border-color: rgba(61,220,132,0.4); }
+.diff-option.selected{ border-color: var(--accent); background: var(--accent-dim); }
+.diff-option .diff-name{ font-size:15px; font-weight:800; margin-bottom:3px; }
+.diff-option .diff-desc{ font-size:12px; color:var(--ink-dim); line-height:1.4; }
+.tactic-card{
+  background:var(--surface); border:1.5px solid var(--line); border-radius:12px; padding:14px;
+  cursor:pointer; transition: all .15s ease;
+}
+.tactic-card:hover{ border-color: rgba(61,220,132,0.4); }
+.tactic-card.selected{ border-color: var(--accent); background: var(--accent-dim); }
+.tactic-card .t-name{ font-size:16px; font-weight:800; color:var(--ink); margin-bottom:4px; }
+.tactic-card .t-desc{ font-size:11.5px; color:var(--ink-dim); line-height:1.35; }
+.tactic-mini-pitch{ width:100%; height:50px; margin-bottom:8px; }
+
+/* ---------- PITCH (campo) ---------- */
+.pitch-wrap{
+  position:relative; width:100%; max-width:480px; margin:18px auto;
+  aspect-ratio: 480/600; border-radius:16px; overflow:hidden;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 38px, rgba(255,255,255,0.0) 38px 76px),
+    linear-gradient(180deg, #15281C, #0F1E14);
+  border:1px solid var(--line);
+}
+.pitch-wrap svg.lines{ position:absolute; inset:0; width:100%; height:100%; }
+.slot{
+  position:absolute; transform:translate(-50%,-50%);
+  width:72px; display:flex; flex-direction:column; align-items:center;
+  font-family: inherit;
+}
+.slot .jersey{
+  width:42px; height:42px; border-radius:10px; background:rgba(0,0,0,0.5);
+  border:1.5px dashed var(--ink-faint);
+  display:flex; align-items:center; justify-content:center;
+  font-size:10px; color:var(--ink-faint); text-align:center; line-height:1.1; font-weight:700;
+  transition: all .15s ease;
+}
+.slot.filled .jersey{
+  border-style:solid; border-color: var(--accent); background:linear-gradient(160deg, #1B5E3A, #0F3622);
+  color:var(--ink); font-weight:800; font-size:12px;
+}
+.slot.next-up .jersey{ border-color: var(--gold); animation: pulseSlot 1.3s ease-in-out infinite; }
+@keyframes pulseSlot{ 0%,100%{ box-shadow:0 0 0 0 rgba(232,185,35,0.35); } 50%{ box-shadow:0 0 0 6px rgba(232,185,35,0.1); } }
+.slot .slot-name{
+  margin-top:4px; font-size:9px; text-align:center; color:var(--ink); max-width:76px; font-weight:600;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 3px rgba(0,0,0,0.9);
+}
+.slot .slot-pos{ font-size:7.5px; color:var(--ink-dim); letter-spacing:0.5px; }
+
+/* ---------- DRAFT (sorteio) ---------- */
+.draft-progress{
+  display:flex; justify-content:space-between; align-items:center; margin:18px 0 4px;
+}
+.draft-progress .pct{ font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); font-weight:700; }
+.draft-progress .rerolls{ font-size:11px; color:var(--ink-dim); }
+
+.sector-bar-row{ display:flex; gap:8px; margin:10px 0 0; }
+.sector-bar{ flex:1; background:var(--surface); border-radius:8px; padding:8px 10px; border:1px solid var(--line); }
+.sector-bar .sb-label{ font-size:9.5px; letter-spacing:1px; text-transform:uppercase; color:var(--ink-dim); font-weight:700; }
+.sector-bar .sb-val{ font-size:17px; font-weight:800; color:var(--ink); margin-top:2px; }
+.sector-bar-hidden{ opacity:0.5; }
+.sector-bar-hidden .sb-val{ color:var(--ink-faint); }
+
+.draft-card{
+  margin:18px auto 24px; border-radius:16px; overflow:hidden;
+  background: var(--surface);
+  border:1px solid var(--line);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  animation: fadeUp .35s ease;
+}
+.draft-card-head{ padding:16px 18px 0; display:flex; justify-content:space-between; align-items:center;}
+.draft-slot-tag{
+  font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-dim); font-weight:700;
+}
+.draft-club-banner{
+  display:flex; align-items:center; gap:14px; padding:12px 18px 18px;
+}
+.draft-club-badge{
+  width:50px; height:50px; border-radius:12px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Arial Narrow',sans-serif; font-weight:900; font-size:15px;
+  border:2px solid rgba(255,255,255,0.5);
+}
+.draft-club-name{ font-size:20px; font-weight:800; color:var(--ink); }
+.draft-club-era{ font-size:12px; color:var(--ink-dim); margin-top:2px; }
+.draft-players{ padding:0 14px 8px; max-height:320px; overflow-y:auto; }
+.draft-card-actions{ display:flex; gap:10px; padding:6px 14px 18px; }
+
+.player-card{
+  display:flex; align-items:center; gap:12px; padding:11px 12px; border-radius:10px;
+  background:var(--surface2); border:1px solid var(--line);
+  margin-bottom:7px; cursor:pointer; transition: all .15s ease;
+}
+.player-card:hover{ border-color: var(--accent); background: var(--accent-dim); }
+.player-card .nota-badge{
+  width:36px;height:36px;border-radius:8px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Arial Narrow',sans-serif; font-weight:900; font-size:14px;
+  background: var(--gold); color:#1A1305;
+}
+.player-card .nota-badge.nota-oculta{ background: var(--surface2); color: var(--ink-faint); border:1.5px dashed var(--line); }
+.player-card .info{ flex:1; min-width:0; }
+.player-card .info .pname{ font-size:13.5px; color:var(--ink); font-weight:700; }
+.player-card .info .ppos{ font-size:10.5px; color:var(--ink-dim); letter-spacing:0.5px; text-transform:uppercase; margin-top:1px;}
+.player-card .slot-target{
+  font-size:9.5px; color:var(--accent); background:var(--accent-dim); padding:3px 8px; border-radius:6px; font-weight:700;
+  white-space:nowrap;
+}
+
+/* ---------- SQUAD COMPLETE ---------- */
+.complete-box{ text-align:center; padding:30px 20px; }
+.complete-box .check{ font-size:36px; margin-bottom:10px; }
+.complete-box h3{ font-size:18px; color:var(--ink); margin-bottom:8px; }
+.complete-box p{ font-size:13px; color:var(--ink-dim); margin-bottom:20px; line-height:1.5;}
+
+/* ---------- BRACKET ---------- */
+.bracket-head{ padding:22px 0 4px; text-align:center; }
+.bracket-head h2{ font-size:21px; color:var(--ink); font-weight:800; }
+.bracket-head .sub{ font-size:12px; color:var(--ink-dim); margin-top:4px;}
+
+.rounds-ladder{ display:flex; flex-direction:column; gap:8px; margin:22px 0; }
+.round-row{
+  display:flex; align-items:center; gap:12px; padding:13px 15px; border-radius:12px;
+  background:var(--surface); border:1px solid var(--line);
+  opacity:0.45; transition: all .4s ease;
+}
+.round-row.active{ opacity:1; border-color: var(--accent); background: var(--accent-dim); }
+.round-row.done{ opacity:0.9; }
+.round-row .r-num{
+  font-family:'Arial Narrow',sans-serif; font-weight:900; font-size:11px; color:#04140A;
+  background: var(--ink-faint); width:24px;height:24px;border-radius:7px;
+  display:flex; align-items:center; justify-content:center; flex-shrink:0;
+}
+.round-row.done .r-num{ background: var(--accent); }
+.round-row.active .r-num{ background: var(--gold); }
+.round-row .r-info{ flex:1; min-width:0; }
+.round-row .r-name{ font-size:10.5px; letter-spacing:1px; text-transform:uppercase; color:var(--ink-dim); }
+.round-row .r-match{ font-size:14.5px; color:var(--ink); margin-top:2px; font-weight:700;}
+.round-row .r-match .mystery{ color:var(--ink-faint); font-style:italic; font-weight:500; }
+.round-row .r-score{ font-family:'Arial Narrow',sans-serif; font-weight:900; font-size:17px; color:var(--accent); white-space:nowrap; }
+.round-row .r-pen{ font-size:9.5px; color:var(--ink-dim); margin-left:3px; }
+.round-row .tier-tag{
+  font-size:9px; letter-spacing:1px; text-transform:uppercase;
+  padding:2px 7px; border-radius:10px; margin-top:4px; display:inline-block; font-weight:700;
+}
+.tier-pequeno{ background:rgba(139,150,144,0.15); color:#A8B3AD; }
+.tier-medio{ background:rgba(80,150,200,0.15); color:#7BBDE8; }
+.tier-grande{ background:rgba(255,71,87,0.15); color:#FF8A93; }
+.tier-elite{ background:rgba(232,185,35,0.18); color:var(--gold); }
+
+.sim-controls{ text-align:center; margin:26px 0; }
+
+.team-strength-card{
+  background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:18px 0;
+}
+.team-strength-card .tsc-title{ font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-dim); font-weight:700; margin-bottom:10px;}
+.tsc-row{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.tsc-row .tsc-label{ width:60px; font-size:11.5px; color:var(--ink-dim); font-weight:700; }
+.tsc-row .tsc-track{ flex:1; height:7px; background:var(--surface2); border-radius:4px; overflow:hidden; }
+.tsc-row .tsc-fill{ height:100%; border-radius:4px; background: var(--accent); }
+.tsc-row .tsc-val{ width:30px; text-align:right; font-size:12.5px; font-weight:800; color:var(--ink); }
+
+.elim-banner, .champion-banner{
+  text-align:center; padding:28px 20px; border-radius:16px; margin:22px 0;
+}
+.elim-banner{ background:rgba(255,71,87,0.08); border:1px solid rgba(255,71,87,0.3); }
+.elim-banner h2{ color:#FF8A93; font-size:23px; font-weight:800;}
+.elim-banner p{ font-size:13.5px; color:var(--ink-dim); margin-top:8px; line-height:1.5;}
+.champion-banner{ background:rgba(232,185,35,0.1); border:1px solid var(--gold); }
+.champion-banner .trophy{ font-size:44px; margin-bottom:8px; }
+.trophy-svg{ width:90px; height:105px; margin:0 auto 12px; display:block; filter: drop-shadow(0 6px 14px rgba(232,185,35,0.4)); }
+
+.summary-card{
+  background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:16px;
+}
+.summary-title{ font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--accent); font-weight:700; margin-bottom:14px;}
+.summary-grid{ display:grid; grid-template-columns: repeat(4, 1fr); gap:8px; margin-bottom:16px; }
+.summary-stat{ text-align:center; background:var(--surface2); border-radius:10px; padding:10px 4px; }
+.summary-stat .ss-val{ font-family:'Arial Narrow',sans-serif; font-weight:900; font-size:19px; color:var(--ink); }
+.summary-stat .ss-label{ font-size:9.5px; color:var(--ink-dim); margin-top:2px; letter-spacing:0.3px;}
+.summary-highlights{ display:flex; flex-direction:column; gap:9px; }
+.sh-row{ font-size:13px; color:var(--ink-dim); line-height:1.4; }
+.sh-row b{ color:var(--ink); }
+.champion-banner h2{ color:var(--gold); font-size:26px; font-weight:800;}
+.champion-banner p{ font-size:13.5px; color:var(--ink-dim); margin-top:8px; line-height:1.5;}
+
+.match-events{
+  font-size:13px; color:var(--ink-dim);
+  background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px 16px; margin-top:14px; line-height:1.7;
+}
+.match-events .me-title{ color:var(--accent); font-size:10.5px; letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; font-weight:700;}
+.match-events .ev{ display:flex; gap:8px; align-items:flex-start; padding:3px 0;}
+.match-events .ev .min{ color:var(--gold); font-weight:800; width:30px; flex-shrink:0; font-family:'Arial Narrow',sans-serif;}
+.match-events .ev.card-event .min{ color: var(--danger); }
+
+/* ---------- LIVE MATCH ---------- */
+.live-head{ text-align:center; padding:26px 0 4px; }
+.live-fase-tag{
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:11px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-dim); font-weight:700; margin-bottom:14px;
+}
+.live-dot{ width:7px; height:7px; border-radius:50%; background: var(--danger); animation: blink 1.2s infinite; }
+@keyframes blink{ 0%,100%{opacity:1;} 50%{opacity:0.25;} }
+.live-teams{ display:flex; align-items:center; justify-content:center; gap:18px; }
+.live-team-name{ font-size:14px; font-weight:700; color:var(--ink); max-width:120px; line-height:1.3;}
+.live-score{ font-family:'Arial Narrow',sans-serif; font-size:32px; font-weight:900; color:var(--ink); min-width:80px; }
+
+.clock-wrap{ position:relative; width:150px; height:150px; margin:26px auto 6px; }
+.clock-ring{ width:100%; height:100%; transform:scaleX(-1); }
+#clock-progress{ transition: stroke-dashoffset .3s linear; }
+.clock-minute{
+  position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  font-family:'Arial Narrow',sans-serif; font-weight:900; font-size:28px; color:var(--ink);
+}
+.clock-minute .clk-label{ font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-dim); font-weight:700; margin-top:2px;}
+
+.live-feed{
+  margin:18px auto; min-height:140px;
+  display:flex; flex-direction:column; gap:7px;
+}
+.live-feed .feed-ev{
+  display:flex; align-items:center; gap:10px; padding:10px 13px; border-radius:10px;
+  background: var(--accent-dim); border:1px solid rgba(61,220,132,0.3);
+  font-size:13px; color:var(--ink);
+  animation: fadeUp .3s ease;
+}
+.live-feed .feed-ev.adv{ background:var(--surface); border-color:var(--line); }
+.live-feed .feed-ev.card-yellow{ background:rgba(232,185,35,0.1); border-color:rgba(232,185,35,0.35); }
+.live-feed .feed-ev.card-red{ background:rgba(255,71,87,0.1); border-color:rgba(255,71,87,0.35); }
+.live-feed .feed-ev .feed-min{ font-weight:900; color:var(--accent); width:30px; flex-shrink:0; font-family:'Arial Narrow',sans-serif;}
+.live-feed .feed-ev.adv .feed-min{ color:var(--ink-dim); }
+.live-controls{ text-align:center; margin:18px 0 8px; display:flex; flex-direction:column; gap:10px; align-items:center;}
+.btn-bonus{
+  background: linear-gradient(135deg, var(--gold), #c99812); color:#1A1305;
+  box-shadow: 0 0 0 0 rgba(232,185,35,0.5); animation: bonusPulse 2s infinite;
+}
+.btn-bonus:hover{ filter:brightness(1.08); }
+.btn-bonus:disabled{ background: var(--surface2); color: var(--ink-faint); animation:none; box-shadow:none; opacity:0.6; }
+@keyframes bonusPulse{ 0%{ box-shadow:0 0 0 0 rgba(232,185,35,0.45); } 70%{ box-shadow:0 0 0 10px rgba(232,185,35,0); } 100%{ box-shadow:0 0 0 0 rgba(232,185,35,0); } }
+
+/* ---------- PENALTY SHOOTOUT ---------- */
+.penalty-wrap{ margin:20px 0; }
+.penalty-title{ text-align:center; font-size:13px; letter-spacing:1.5px; text-transform:uppercase; color:var(--gold); font-weight:700; margin-bottom:16px;}
+.penalty-row{ display:flex; justify-content:center; gap:8px; margin-bottom:10px; flex-wrap:wrap;}
+.pk-dot{
+  width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  font-size:14px; background:var(--surface); border:1.5px solid var(--line); transition: all .2s ease;
+}
+.pk-dot.scored{ background: var(--accent); border-color:var(--accent); }
+.pk-dot.missed{ background: var(--danger); border-color:var(--danger); }
+.pk-team-label{ text-align:center; font-size:11px; color:var(--ink-dim); margin-bottom:6px; font-weight:700;}
+
+/* ---------- SCROLLBARS ---------- */
+::-webkit-scrollbar{ width:6px; height:6px; }
+::-webkit-scrollbar-thumb{ background: var(--line); border-radius:4px; }
+
+footer.bottom{
+  text-align:center; padding:30px 0; font-size:11px;
+  color: var(--ink-faint); letter-spacing:1px;
+}
+
+@media (max-width:480px){
+  .hero h1{ font-size:30px; }
+  .tactic-grid{ grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-glow"></div>
+
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <div class="crest">CB</div>
+      <div class="brand-name">SIMULADOR DE COPA<span>do Brasil</span></div>
+    </div>
+  </header>
+
+  <!-- TELA 1: HOME -->
+  <section class="screen active" id="screen-home">
+    <div class="hero">
+      <div class="eyebrow">🍀 teste sua sorte</div>
+      <h1>Monte um time <em>impossível</em>.<br>Encare o Brasil inteiro.</h1>
+      <p class="lede">Escolha sua tática, dê um nome ao seu clube e sorteie craques de times históricos pra escalar, posição por posição. Depois, sobreviva às 7 fases da Copa do Brasil — sem saber quem vem pela frente até a véspera do jogo.</p>
+      <div class="hero-actions">
+        <button class="btn btn-accent" id="btn-start-setup">Montar meu time →</button>
+      </div>
+    </div>
+
+    <div class="feature-grid">
+      <div class="feature-row">
+        <div class="ico">🎯</div>
+        <div><h3>Sorteio por posição</h3><p>Cada vaga recebe um elenco histórico diferente. Você escolhe o craque, não o time.</p></div>
+      </div>
+      <div class="feature-row">
+        <div class="ico">🕵️</div>
+        <div><h3>Adversário oculto</h3><p>Só descobre quem enfrenta na próxima fase quando ela chegar — igual mata-mata de verdade.</p></div>
+      </div>
+      <div class="feature-row">
+        <div class="ico">⏱️</div>
+        <div><h3>Jogo em tempo real</h3><p>Relógio rodando, gols narrados no minuto exato. Ou pule pro resultado, se preferir.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TELA 2: SETUP (nome + tática) -->
+  <section class="screen" id="screen-setup">
+    <div class="bracket-head">
+      <h2>Antes de começar</h2>
+      <div class="sub">Dê identidade ao seu time e escolha como ele vai jogar</div>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-label">Nome do clube</div>
+      <input type="text" class="team-name-input" id="input-team-name" placeholder="Ex: Furacão, Imperial, Atlético Capital..." maxlength="24">
+      <div class="team-name-preview">Seu time vai se chamar <b id="team-name-preview-text">— F.C.</b></div>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-label">Dificuldade</div>
+      <div class="difficulty-toggle" id="difficulty-toggle">
+        <button class="diff-option selected" data-mode="facil" type="button">
+          <div class="diff-name">🟢 Fácil</div>
+          <div class="diff-desc">Vê a nota de cada craque · 3 sorteios novos por vaga</div>
+        </button>
+        <button class="diff-option" data-mode="normal" type="button">
+          <div class="diff-name">🔴 Normal</div>
+          <div class="diff-desc">Escolhe no escuro, sem nota · 1 sorteio novo por vaga</div>
+        </button>
+      </div>
+    </div>
+
+    <div class="setup-section">
+      <div class="setup-label">Esquema tático</div>
+      <div class="tactic-grid" id="tactic-grid"></div>
+    </div>
+
+    <button class="btn btn-accent btn-block" id="btn-confirm-setup" disabled>Sortear o primeiro craque →</button>
+  </section>
+
+  <!-- TELA 3: DRAFT (sorteio por jogador) -->
+  <section class="screen" id="screen-draft">
+    <div class="draft-progress">
+      <div class="pct" id="draft-progress-text">0 / 11 escalados</div>
+      <div class="rerolls" id="draft-rerolls-text">3 sorteios novos disponíveis</div>
+    </div>
+
+    <div class="sector-bar-row" id="sector-bars"></div>
+
+    <div class="pitch-wrap" id="pitch"></div>
+
+    <div class="draft-card" id="draft-card"></div>
+  </section>
+
+  <!-- TELA 4: MATA-MATA -->
+  <section class="screen" id="screen-bracket">
+    <div class="bracket-head">
+      <h2 id="bracket-club-title">Seu Time F.C.</h2>
+      <div class="sub">Copa do Brasil · mata-mata em 10 jogos / 7 fases</div>
+    </div>
+
+    <div class="team-strength-card">
+      <div class="tsc-title">Força do elenco</div>
+      <div class="tsc-row">
+        <div class="tsc-label">Defesa</div>
+        <div class="tsc-track"><div class="tsc-fill" id="tsc-def" style="width:0%"></div></div>
+        <div class="tsc-val" id="tsc-def-val">0</div>
+      </div>
+      <div class="tsc-row">
+        <div class="tsc-label">Meio</div>
+        <div class="tsc-track"><div class="tsc-fill" id="tsc-mei" style="width:0%"></div></div>
+        <div class="tsc-val" id="tsc-mei-val">0</div>
+      </div>
+      <div class="tsc-row">
+        <div class="tsc-label">Ataque</div>
+        <div class="tsc-track"><div class="tsc-fill" id="tsc-ata" style="width:0%"></div></div>
+        <div class="tsc-val" id="tsc-ata-val">0</div>
+      </div>
+    </div>
+
+    <div class="rounds-ladder" id="rounds-ladder"></div>
+
+    <div class="sim-controls">
+      <button class="btn btn-accent" id="btn-sim-next">Disputar próxima fase</button>
+    </div>
+
+    <div id="result-banner-zone"></div>
+  </section>
+
+  <!-- TELA 5: PARTIDA AO VIVO -->
+  <section class="screen" id="screen-live">
+    <div class="live-head">
+      <div class="live-fase-tag"><span class="live-dot"></span><span id="live-fase-tag">1ª Fase</span></div>
+      <div class="live-teams">
+        <div class="live-team">
+          <div class="live-team-name" id="live-team-a-name">Seu Time</div>
+        </div>
+        <div class="live-score" id="live-score">0 – 0</div>
+        <div class="live-team">
+          <div class="live-team-name" id="live-team-b-name">Adversário</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="clock-wrap">
+      <svg viewBox="0 0 120 120" class="clock-ring">
+        <circle cx="60" cy="60" r="52" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="6"/>
+        <circle cx="60" cy="60" r="52" fill="none" stroke="var(--accent)" stroke-width="6"
+          stroke-dasharray="327" id="clock-progress" stroke-linecap="round" transform="rotate(-90 60 60)"/>
+      </svg>
+      <div class="clock-minute"><span id="clock-minute">0'</span><span class="clk-label">ao vivo</span></div>
+    </div>
+
+    <div class="live-feed" id="live-feed"></div>
+
+    <div id="penalty-zone"></div>
+
+    <div class="live-controls">
+      <button class="btn btn-bonus" id="btn-bonus-gol">⚡ Gol Bônus (1x na campanha)</button>
+      <button class="btn btn-ghost" id="btn-skip-match">Pular pro resultado →</button>
+    </div>
+  </section>
+</div>
+
+<footer class="bottom">SIMULADOR DE COPA DO BRASIL · teste sua sorte</footer>
+
+<script>
+// ============================================================
+// SIMULADOR DE COPA DO BRASIL — Dados (v2)
+// ============================================================
+
+// ------------------------------------------------------------
+// FORMAÇÕES TÁTICAS
+// cada posição tem: id, setor (DEF/MEI/ATA), rótulo, e coordenadas x/y (%) no campo
+// setor é usado para o cálculo de força por linha (defesa/meio/ataque)
+// ------------------------------------------------------------
+const FORMATIONS = {
+  '4-4-2': {
+    label: '4-4-2 Clássico',
+    desc: 'Equilíbrio total. Duas linhas de quatro e dupla de ataque.',
+    slots: [
+      { id:'gol',  setor:'GOL', label:'GOL', x:50, y:93 },
+      { id:'lat1', setor:'DEF', label:'LD',  x:86, y:76 },
+      { id:'zag1', setor:'DEF', label:'ZAG', x:36, y:80 },
+      { id:'zag2', setor:'DEF', label:'ZAG', x:64, y:80 },
+      { id:'lat2', setor:'DEF', label:'LE',  x:14, y:76 },
+      { id:'mei1', setor:'MEI', label:'MD',  x:82, y:52 },
+      { id:'mei2', setor:'MEI', label:'VOL', x:40, y:56 },
+      { id:'mei3', setor:'MEI', label:'VOL', x:60, y:56 },
+      { id:'mei4', setor:'MEI', label:'ME',  x:18, y:52 },
+      { id:'ata1', setor:'ATA', label:'ATA', x:38, y:22 },
+      { id:'ata2', setor:'ATA', label:'ATA', x:62, y:22 },
+    ],
+  },
+  '4-3-3': {
+    label: '4-3-3 Ofensivo',
+    desc: 'Linha de três no meio e tridente de ataque, pressão pelos lados.',
+    slots: [
+      { id:'gol',  setor:'GOL', label:'GOL', x:50, y:93 },
+      { id:'lat1', setor:'DEF', label:'LD',  x:86, y:76 },
+      { id:'zag1', setor:'DEF', label:'ZAG', x:36, y:80 },
+      { id:'zag2', setor:'DEF', label:'ZAG', x:64, y:80 },
+      { id:'lat2', setor:'DEF', label:'LE',  x:14, y:76 },
+      { id:'mei1', setor:'MEI', label:'VOL', x:50, y:60 },
+      { id:'mei2', setor:'MEI', label:'MC',  x:32, y:48 },
+      { id:'mei3', setor:'MEI', label:'MC',  x:68, y:48 },
+      { id:'ata1', setor:'ATA', label:'PD',  x:82, y:22 },
+      { id:'ata2', setor:'ATA', label:'ATA', x:50, y:16 },
+      { id:'ata3', setor:'ATA', label:'PE',  x:18, y:22 },
+    ],
+  },
+  '3-5-2': {
+    label: '3-5-2 Equilibrado',
+    desc: 'Três zagueiros, meio-campo cheio e alas que sobem a campo todo.',
+    slots: [
+      { id:'gol',  setor:'GOL', label:'GOL', x:50, y:93 },
+      { id:'zag1', setor:'DEF', label:'ZAG', x:30, y:80 },
+      { id:'zag2', setor:'DEF', label:'ZAG', x:50, y:84 },
+      { id:'zag3', setor:'DEF', label:'ZAG', x:70, y:80 },
+      { id:'mei1', setor:'MEI', label:'ALA', x:90, y:58 },
+      { id:'mei2', setor:'MEI', label:'VOL', x:38, y:58 },
+      { id:'mei3', setor:'MEI', label:'MC',  x:50, y:46 },
+      { id:'mei4', setor:'MEI', label:'VOL', x:62, y:58 },
+      { id:'mei5', setor:'MEI', label:'ALA', x:10, y:58 },
+      { id:'ata1', setor:'ATA', label:'ATA', x:38, y:20 },
+      { id:'ata2', setor:'ATA', label:'ATA', x:62, y:20 },
+    ],
+  },
+  '5-3-2': {
+    label: '5-3-2 Retranqueiro',
+    desc: 'Defesa reforçada com cinco na linha, ideal pra ir buscar zebra.',
+    slots: [
+      { id:'gol',  setor:'GOL', label:'GOL', x:50, y:93 },
+      { id:'lat1', setor:'DEF', label:'LD',  x:90, y:78 },
+      { id:'zag1', setor:'DEF', label:'ZAG', x:32, y:82 },
+      { id:'zag2', setor:'DEF', label:'ZAG', x:50, y:85 },
+      { id:'zag3', setor:'DEF', label:'ZAG', x:68, y:82 },
+      { id:'lat2', setor:'DEF', label:'LE',  x:10, y:78 },
+      { id:'mei1', setor:'MEI', label:'VOL', x:32, y:54 },
+      { id:'mei2', setor:'MEI', label:'MC',  x:50, y:48 },
+      { id:'mei3', setor:'MEI', label:'VOL', x:68, y:54 },
+      { id:'ata1', setor:'ATA', label:'ATA', x:38, y:20 },
+      { id:'ata2', setor:'ATA', label:'ATA', x:62, y:20 },
+    ],
+  },
+};
+
+// grupos de posição real -> quais rótulos de slot ela pode preencher
+// usado para checar compatibilidade entre jogador.pos e slotDef.label/setor
+const POS_COMPAT = {
+  GOL: ['GOL'],
+  LAT: ['LD','LE','ALA','DEF'],
+  ZAG: ['ZAG','DEF'],
+  VOL: ['VOL','MC'],
+  MEI: ['MC','MD','ME','MEI','ALA'],
+  ATA: ['ATA','PD','PE'],
+};
+
+function jogadorCompativel(jogadorPos, slotLabel, slotSetor){
+  const aceitos = POS_COMPAT[jogadorPos] || [];
+  return aceitos.includes(slotLabel) || aceitos.includes(slotSetor);
+}
+
+// ------------------------------------------------------------
+// CLUBES HISTÓRICOS — pool de sorteio
+// cada jogador: nome, pos (GOL/LAT/ZAG/VOL/MEI/ATA), nota (1-99)
+// ------------------------------------------------------------
+const CLUBS = [
+  {
+    id:'flamengo81', nome:'Flamengo', sigla:'FLA', cor:'#C7281C', corSecundaria:'#0D0D0D',
+    ano:'1981', titulo:'O Time do Mundial',
+    jogadores:[
+      {nome:'Raul', pos:'GOL', nota:84},
+      {nome:'Léo Júnior', pos:'LAT', nota:75},
+      {nome:'Leandro', pos:'LAT', nota:87},
+      {nome:'Júnior', pos:'LAT', nota:89},
+      {nome:'Mozer', pos:'ZAG', nota:86},
+      {nome:'Marinho', pos:'ZAG', nota:80},
+      {nome:'Figueiredo', pos:'ZAG', nota:76},
+      {nome:'Andrade', pos:'VOL', nota:85},
+      {nome:'Adílio', pos:'VOL', nota:83},
+      {nome:'Zico', pos:'MEI', nota:97},
+      {nome:'Tita', pos:'MEI', nota:81},
+      {nome:'Nunes', pos:'ATA', nota:84},
+      {nome:'Lico', pos:'ATA', nota:78},
+      {nome:'Anselmo', pos:'ATA', nota:73},
+    ],
+  },
+  {
+    id:'flamengo19', nome:'Flamengo', sigla:'FLA', cor:'#C7281C', corSecundaria:'#0D0D0D',
+    ano:'2019', titulo:'O Time de Jesus',
+    jogadores:[
+      {nome:'Diego Alves', pos:'GOL', nota:86},
+      {nome:'Rafinha', pos:'LAT', nota:82},
+      {nome:'Filipe Luís', pos:'LAT', nota:85},
+      {nome:'Rodinei', pos:'LAT', nota:78},
+      {nome:'Rafael Vitor', pos:'ZAG', nota:80},
+      {nome:'Pablo Marí', pos:'ZAG', nota:79},
+      {nome:'Willian Arão', pos:'VOL', nota:83},
+      {nome:'Gérson', pos:'VOL', nota:87},
+      {nome:'Everton Ribeiro', pos:'MEI', nota:88},
+      {nome:'Giorgian de Arrascaeta', pos:'MEI', nota:89},
+      {nome:'Diego Ribas', pos:'MEI', nota:82},
+      {nome:'Bruno Henrique', pos:'ATA', nota:87},
+      {nome:'Gabigol', pos:'ATA', nota:90},
+      {nome:'Vitinho', pos:'ATA', nota:78},
+    ],
+  },
+  {
+    id:'corinthians83', nome:'Corinthians', sigla:'COR', cor:'#0D0D0D', corSecundaria:'#FFFFFF',
+    ano:'1982-83', titulo:'Democracia Corinthiana',
+    jogadores:[
+      {nome:'Solito', pos:'GOL', nota:76},
+      {nome:'Zé Maria', pos:'LAT', nota:81},
+      {nome:'Wágner', pos:'LAT', nota:75},
+      {nome:'Mauro', pos:'ZAG', nota:79},
+      {nome:'Ataliba', pos:'ZAG', nota:78},
+      {nome:'Wladimir', pos:'VOL', nota:83},
+      {nome:'Dunga', pos:'VOL', nota:80},
+      {nome:'Biro-Biro', pos:'MEI', nota:84},
+      {nome:'Sócrates', pos:'MEI', nota:95},
+      {nome:'Zenon', pos:'MEI', nota:82},
+      {nome:'Casagrande', pos:'ATA', nota:86},
+      {nome:'Paulinho', pos:'ATA', nota:77},
+      {nome:'Júlio César', pos:'ATA', nota:75},
+    ],
+  },
+  {
+    id:'corinthians12', nome:'Corinthians', sigla:'COR', cor:'#0D0D0D', corSecundaria:'#FFFFFF',
+    ano:'2012', titulo:'O Time do Mundial',
+    jogadores:[
+      {nome:'Cássio', pos:'GOL', nota:87},
+      {nome:'Alessandro', pos:'LAT', nota:78},
+      {nome:'Fábio Santos', pos:'LAT', nota:80},
+      {nome:'Chicão', pos:'ZAG', nota:79},
+      {nome:'Léo Silva', pos:'ZAG', nota:76},
+      {nome:'Ralf', pos:'VOL', nota:81},
+      {nome:'Paulinho', pos:'VOL', nota:86},
+      {nome:'Renato Augusto', pos:'MEI', nota:85},
+      {nome:'Danilo', pos:'MEI', nota:79},
+      {nome:'Alex', pos:'MEI', nota:78},
+      {nome:'Jorge Henrique', pos:'ATA', nota:77},
+      {nome:'Emerson Sheik', pos:'ATA', nota:81},
+      {nome:'Guerrero', pos:'ATA', nota:85},
+    ],
+  },
+  {
+    id:'saopaulo93', nome:'São Paulo', sigla:'SAO', cor:'#E8121C', corSecundaria:'#0E2A47',
+    ano:'1992-93', titulo:'Bicampeão Mundial',
+    jogadores:[
+      {nome:'Zetti', pos:'GOL', nota:85},
+      {nome:'Cafu', pos:'LAT', nota:89},
+      {nome:'André Luiz', pos:'LAT', nota:78},
+      {nome:'Ronaldão', pos:'ZAG', nota:83},
+      {nome:'Válber', pos:'ZAG', nota:79},
+      {nome:'Toninho Cerezo', pos:'VOL', nota:87},
+      {nome:'Dinho', pos:'VOL', nota:78},
+      {nome:'Doriva', pos:'VOL', nota:76},
+      {nome:'Raí', pos:'MEI', nota:93},
+      {nome:'Leonardo', pos:'MEI', nota:84},
+      {nome:'Müller', pos:'ATA', nota:87},
+      {nome:'Palhinha', pos:'ATA', nota:84},
+      {nome:'Juninho', pos:'ATA', nota:76},
+    ],
+  },
+  {
+    id:'saopaulo05', nome:'São Paulo', sigla:'SAO', cor:'#E8121C', corSecundaria:'#0E2A47',
+    ano:'2005', titulo:'Tricampeão Mundial',
+    jogadores:[
+      {nome:'Rogério Ceni', pos:'GOL', nota:90},
+      {nome:'Cicinho', pos:'LAT', nota:80},
+      {nome:'Júnior', pos:'LAT', nota:76},
+      {nome:'Fabão', pos:'ZAG', nota:78},
+      {nome:'Alex', pos:'ZAG', nota:79},
+      {nome:'Mineiro', pos:'VOL', nota:79},
+      {nome:'Souza', pos:'VOL', nota:77},
+      {nome:'Hernanes', pos:'MEI', nota:81},
+      {nome:'Danilo', pos:'MEI', nota:80},
+      {nome:'Grafite', pos:'ATA', nota:83},
+      {nome:'Amoroso', pos:'ATA', nota:84},
+      {nome:'Luís Fabiano', pos:'ATA', nota:86},
+      {nome:'Aloísio', pos:'ATA', nota:75},
+    ],
+  },
+  {
+    id:'palmeiras60', nome:'Palmeiras', sigla:'PAL', cor:'#0C6B3D', corSecundaria:'#FFFFFF',
+    ano:'1960s', titulo:'A Academia',
+    jogadores:[
+      {nome:'Vavá', pos:'GOL', nota:78},
+      {nome:'Djalma Santos', pos:'LAT', nota:90},
+      {nome:'Zaluar', pos:'LAT', nota:76},
+      {nome:'Ferrari', pos:'ZAG', nota:81},
+      {nome:'Luís Pereira', pos:'ZAG', nota:80},
+      {nome:'Roberto Dias', pos:'ZAG', nota:77},
+      {nome:'Baldocchi', pos:'VOL', nota:80},
+      {nome:'Ademir da Guia', pos:'MEI', nota:92},
+      {nome:'Dudu', pos:'MEI', nota:79},
+      {nome:'Rinaldo', pos:'MEI', nota:78},
+      {nome:'Servílio', pos:'ATA', nota:81},
+      {nome:'Natal', pos:'ATA', nota:79},
+    ],
+  },
+  {
+    id:'palmeiras20', nome:'Palmeiras', sigla:'PAL', cor:'#0C6B3D', corSecundaria:'#FFFFFF',
+    ano:'2020-21', titulo:'Bicampeão da Libertadores',
+    jogadores:[
+      {nome:'Weverton', pos:'GOL', nota:85},
+      {nome:'Marcos Rocha', pos:'LAT', nota:81},
+      {nome:'Victor Luís', pos:'LAT', nota:78},
+      {nome:'Gustavo Gómez', pos:'ZAG', nota:84},
+      {nome:'Luan', pos:'ZAG', nota:79},
+      {nome:'Felipe Melo', pos:'VOL', nota:82},
+      {nome:'Patrick de Paula', pos:'VOL', nota:78},
+      {nome:'Raphael Veiga', pos:'MEI', nota:86},
+      {nome:'Gabriel Menino', pos:'MEI', nota:79},
+      {nome:'Rony', pos:'ATA', nota:83},
+      {nome:'Dudu', pos:'ATA', nota:85},
+      {nome:'Willian', pos:'ATA', nota:78},
+    ],
+  },
+  {
+    id:'cruzeiro03', nome:'Cruzeiro', sigla:'CRU', cor:'#003DA5', corSecundaria:'#FFFFFF',
+    ano:'2003', titulo:'O Time Que Ganhou Tudo',
+    jogadores:[
+      {nome:'Fábio', pos:'GOL', nota:84},
+      {nome:'Wendel', pos:'LAT', nota:77},
+      {nome:'Léo', pos:'LAT', nota:79},
+      {nome:'Anderson Lima', pos:'ZAG', nota:80},
+      {nome:'Edu Dracena', pos:'ZAG', nota:79},
+      {nome:'Fabiano Eller', pos:'VOL', nota:78},
+      {nome:'Adhemar', pos:'VOL', nota:76},
+      {nome:'Ricardinho', pos:'MEI', nota:84},
+      {nome:'Alex', pos:'MEI', nota:81},
+      {nome:'Fernandão', pos:'ATA', nota:83},
+      {nome:'Kléber', pos:'ATA', nota:78},
+      {nome:'Carlos Tevez', pos:'ATA', nota:75},
+    ],
+  },
+  {
+    id:'cruzeiro76', nome:'Cruzeiro', sigla:'CRU', cor:'#003DA5', corSecundaria:'#FFFFFF',
+    ano:'1976', titulo:'O Time da Loucura',
+    jogadores:[
+      {nome:'Raul', pos:'GOL', nota:79},
+      {nome:'Nelinho', pos:'LAT', nota:81},
+      {nome:'Zé Carlos', pos:'LAT', nota:75},
+      {nome:'Eduardo', pos:'ZAG', nota:78},
+      {nome:'Roberto Batata', pos:'ZAG', nota:79},
+      {nome:'Vagner', pos:'VOL', nota:77},
+      {nome:'Palhares', pos:'VOL', nota:76},
+      {nome:'Joãozinho', pos:'MEI', nota:82},
+      {nome:'Dirceu Lopes', pos:'MEI', nota:85},
+      {nome:'Jairo', pos:'ATA', nota:80},
+      {nome:'Palhinha', pos:'ATA', nota:78},
+    ],
+  },
+  {
+    id:'gremio95', nome:'Grêmio', sigla:'GRE', cor:'#0080C9', corSecundaria:'#000000',
+    ano:'1995', titulo:'Time da Libertadores',
+    jogadores:[
+      {nome:'Danrlei', pos:'GOL', nota:80},
+      {nome:'Adílson', pos:'LAT', nota:77},
+      {nome:'Bolívar', pos:'ZAG', nota:79},
+      {nome:'Mauro Galvão', pos:'ZAG', nota:78},
+      {nome:'Bira', pos:'ZAG', nota:76},
+      {nome:'Carlos Miguel', pos:'VOL', nota:77},
+      {nome:'Vandelir', pos:'VOL', nota:74},
+      {nome:'Zinho', pos:'MEI', nota:80},
+      {nome:'Jardel', pos:'ATA', nota:86},
+      {nome:'Paulo Nunes', pos:'ATA', nota:81},
+      {nome:'Mário Tilico', pos:'ATA', nota:78},
+    ],
+  },
+  {
+    id:'gremio83', nome:'Grêmio', sigla:'GRE', cor:'#0080C9', corSecundaria:'#000000',
+    ano:'1983', titulo:'Campeão Mundial',
+    jogadores:[
+      {nome:'Mazaropi', pos:'GOL', nota:82},
+      {nome:'Paulo Roberto', pos:'LAT', nota:77},
+      {nome:'Paulo César Magalhães', pos:'LAT', nota:76},
+      {nome:'Baidek', pos:'ZAG', nota:80},
+      {nome:'De León', pos:'ZAG', nota:81},
+      {nome:'China', pos:'VOL', nota:78},
+      {nome:'Osvaldo', pos:'VOL', nota:76},
+      {nome:'Mário Sérgio', pos:'MEI', nota:77},
+      {nome:'Paulo César Caju', pos:'MEI', nota:80},
+      {nome:'Renato Gaúcho', pos:'ATA', nota:90},
+      {nome:'Tarciso', pos:'ATA', nota:79},
+    ],
+  },
+  {
+    id:'gremio17', nome:'Grêmio', sigla:'GRE', cor:'#0080C9', corSecundaria:'#000000',
+    ano:'2017', titulo:'Tetracampeão da Libertadores',
+    jogadores:[
+      {nome:'Marcelo Grohe', pos:'GOL', nota:83},
+      {nome:'Edílson', pos:'LAT', nota:79},
+      {nome:'Bruno Cortez', pos:'LAT', nota:78},
+      {nome:'Pedro Geromel', pos:'ZAG', nota:84},
+      {nome:'Walter Kannemann', pos:'ZAG', nota:82},
+      {nome:'Arthur', pos:'VOL', nota:84},
+      {nome:'Maicon', pos:'VOL', nota:78},
+      {nome:'Ramiro', pos:'MEI', nota:79},
+      {nome:'Luan', pos:'MEI', nota:84},
+      {nome:'Everton', pos:'ATA', nota:81},
+      {nome:'Lucas Barrios', pos:'ATA', nota:80},
+    ],
+  },
+  {
+    id:'internacional06', nome:'Internacional', sigla:'INT', cor:'#C7281C', corSecundaria:'#FFFFFF',
+    ano:'2006', titulo:'Campeão Mundial',
+    jogadores:[
+      {nome:'Clemer', pos:'GOL', nota:82},
+      {nome:'Ceará', pos:'LAT', nota:78},
+      {nome:'Wellington Monteiro', pos:'LAT', nota:76},
+      {nome:'Índio', pos:'ZAG', nota:79},
+      {nome:'Bolívar', pos:'ZAG', nota:80},
+      {nome:'Alex Bastos', pos:'ZAG', nota:75},
+      {nome:'Wilson Mano', pos:'VOL', nota:77},
+      {nome:'Edinho', pos:'VOL', nota:76},
+      {nome:'Iarley', pos:'MEI', nota:81},
+      {nome:'Tinga', pos:'MEI', nota:80},
+      {nome:'Fernandão', pos:'ATA', nota:84},
+      {nome:'Rafael Sóbis', pos:'ATA', nota:79},
+    ],
+  },
+  {
+    id:'internacional79', nome:'Internacional', sigla:'INT', cor:'#C7281C', corSecundaria:'#FFFFFF',
+    ano:'1979', titulo:'Tricampeão Brasileiro',
+    jogadores:[
+      {nome:'Manga', pos:'GOL', nota:84},
+      {nome:'Décio', pos:'LAT', nota:75},
+      {nome:'Tarciso', pos:'LAT', nota:76},
+      {nome:'Vitor Hugo', pos:'ZAG', nota:77},
+      {nome:'Figueroa', pos:'ZAG', nota:83},
+      {nome:'Carpegiani', pos:'VOL', nota:80},
+      {nome:'Caçapava', pos:'VOL', nota:75},
+      {nome:'Falcão', pos:'MEI', nota:90},
+      {nome:'Mário Tilico', pos:'ATA', nota:78},
+      {nome:'Valdomiro', pos:'ATA', nota:80},
+      {nome:'Lula', pos:'ATA', nota:79},
+    ],
+  },
+  {
+    id:'santos62', nome:'Santos', sigla:'SAN', cor:'#000000', corSecundaria:'#FFFFFF',
+    ano:'1962-63', titulo:'Bicampeão Mundial',
+    jogadores:[
+      {nome:'Gilmar', pos:'GOL', nota:88},
+      {nome:'Carlos Alberto', pos:'LAT', nota:84},
+      {nome:'Lima', pos:'LAT', nota:78},
+      {nome:'Mauro Ramos', pos:'ZAG', nota:85},
+      {nome:'Ito', pos:'ZAG', nota:79},
+      {nome:'Zito', pos:'VOL', nota:86},
+      {nome:'Mengálvio', pos:'MEI', nota:82},
+      {nome:'Pelé', pos:'ATA', nota:99},
+      {nome:'Coutinho', pos:'ATA', nota:87},
+      {nome:'Pepe', pos:'ATA', nota:86},
+      {nome:'Dorval', pos:'ATA', nota:80},
+    ],
+  },
+  {
+    id:'santos11', nome:'Santos', sigla:'SAN', cor:'#000000', corSecundaria:'#FFFFFF',
+    ano:'2011', titulo:'Campeão da Libertadores',
+    jogadores:[
+      {nome:'Rafael', pos:'GOL', nota:80},
+      {nome:'Léo', pos:'LAT', nota:76},
+      {nome:'Danilo', pos:'LAT', nota:76},
+      {nome:'Edu Dracena', pos:'ZAG', nota:81},
+      {nome:'Durval', pos:'ZAG', nota:78},
+      {nome:'Arouca', pos:'VOL', nota:78},
+      {nome:'Elano', pos:'MEI', nota:83},
+      {nome:'Ganso', pos:'MEI', nota:85},
+      {nome:'Neymar', pos:'ATA', nota:92},
+      {nome:'Borges', pos:'ATA', nota:79},
+      {nome:'Zé Eduardo', pos:'ATA', nota:74},
+    ],
+  },
+  {
+    id:'vasco48', nome:'Vasco da Gama', sigla:'VAS', cor:'#000000', corSecundaria:'#FFFFFF',
+    ano:'1948-52', titulo:'Expresso da Vitória',
+    jogadores:[
+      {nome:'Barbosa', pos:'GOL', nota:84},
+      {nome:'Ipojucan', pos:'LAT', nota:78},
+      {nome:'Augusto', pos:'ZAG', nota:80},
+      {nome:'Vinícius de Carvalho', pos:'ZAG', nota:79},
+      {nome:'Argemiro', pos:'VOL', nota:81},
+      {nome:'Danilo Alvim', pos:'VOL', nota:82},
+      {nome:'Jair Pinto', pos:'MEI', nota:81},
+      {nome:'Ademir de Menezes', pos:'ATA', nota:90},
+      {nome:'Chico', pos:'ATA', nota:80},
+      {nome:'Maneca', pos:'ATA', nota:78},
+      {nome:'Friaça', pos:'ATA', nota:79},
+    ],
+  },
+  {
+    id:'vasco00', nome:'Vasco da Gama', sigla:'VAS', cor:'#000000', corSecundaria:'#FFFFFF',
+    ano:'2000', titulo:'Campeão Brasileiro',
+    jogadores:[
+      {nome:'Hélton', pos:'GOL', nota:80},
+      {nome:'Clébson', pos:'LAT', nota:75},
+      {nome:'Jorginho Paulista', pos:'LAT', nota:76},
+      {nome:'Odvan', pos:'ZAG', nota:79},
+      {nome:'Júnior Baiano', pos:'ZAG', nota:78},
+      {nome:'Mauro Galvão', pos:'ZAG', nota:76},
+      {nome:'Nasa', pos:'VOL', nota:75},
+      {nome:'Jorginho', pos:'MEI', nota:76},
+      {nome:'Juninho Pernambucano', pos:'MEI', nota:86},
+      {nome:'Juninho Paulista', pos:'MEI', nota:78},
+      {nome:'Edmundo', pos:'ATA', nota:89},
+      {nome:'Romário', pos:'ATA', nota:93},
+      {nome:'Euller', pos:'ATA', nota:76},
+    ],
+  },
+  {
+    id:'atletico13', nome:'Atlético-MG', sigla:'CAM', cor:'#000000', corSecundaria:'#FFFFFF',
+    ano:'2013', titulo:'Campeão da Libertadores',
+    jogadores:[
+      {nome:'Victor', pos:'GOL', nota:82},
+      {nome:'Marcos Rocha', pos:'LAT', nota:79},
+      {nome:'Eduardo', pos:'LAT', nota:77},
+      {nome:'Réver', pos:'ZAG', nota:82},
+      {nome:'Leonardo Silva', pos:'ZAG', nota:81},
+      {nome:'Pierazzo', pos:'VOL', nota:75},
+      {nome:'Bernard', pos:'MEI', nota:81},
+      {nome:'Datolo', pos:'MEI', nota:78},
+      {nome:'Ronaldinho Gaúcho', pos:'MEI', nota:87},
+      {nome:'Jô', pos:'ATA', nota:79},
+      {nome:'Diego Tardelli', pos:'ATA', nota:82},
+    ],
+  },
+  {
+    id:'atletico21', nome:'Atlético-MG', sigla:'CAM', cor:'#000000', corSecundaria:'#FFFFFF',
+    ano:'2021', titulo:'Campeão Brasileiro',
+    jogadores:[
+      {nome:'Everson', pos:'GOL', nota:81},
+      {nome:'Mariano', pos:'LAT', nota:78},
+      {nome:'Guilherme Arana', pos:'LAT', nota:83},
+      {nome:'Jemerson', pos:'ZAG', nota:78},
+      {nome:'Nathan Silva', pos:'ZAG', nota:77},
+      {nome:'Jair', pos:'VOL', nota:77},
+      {nome:'Allan', pos:'VOL', nota:79},
+      {nome:'Nacho Fernández', pos:'MEI', nota:81},
+      {nome:'Zaracho', pos:'MEI', nota:80},
+      {nome:'Hulk', pos:'ATA', nota:86},
+      {nome:'Keno', pos:'ATA', nota:76},
+    ],
+  },
+  {
+    id:'fluminense23', nome:'Fluminense', sigla:'FLU', cor:'#891E32', corSecundaria:'#0D6E3D',
+    ano:'2023', titulo:'Campeão da Libertadores',
+    jogadores:[
+      {nome:'Fábio', pos:'GOL', nota:85},
+      {nome:'Samuel Xavier', pos:'LAT', nota:76},
+      {nome:'Marcelo', pos:'LAT', nota:80},
+      {nome:'Nino', pos:'ZAG', nota:80},
+      {nome:'Felipe Melo', pos:'ZAG', nota:81},
+      {nome:'André', pos:'VOL', nota:81},
+      {nome:'Martinelli', pos:'VOL', nota:78},
+      {nome:'Ganso', pos:'MEI', nota:84},
+      {nome:'Keno', pos:'ATA', nota:78},
+      {nome:'Germán Cano', pos:'ATA', nota:86},
+      {nome:'John Kennedy', pos:'ATA', nota:76},
+    ],
+  },
+  {
+    id:'fluminense70', nome:'Fluminense', sigla:'FLU', cor:'#891E32', corSecundaria:'#0D6E3D',
+    ano:'1970s', titulo:'Máquina Tricolor',
+    jogadores:[
+      {nome:'Félix', pos:'GOL', nota:80},
+      {nome:'Marco Antônio', pos:'LAT', nota:78},
+      {nome:'Carlos Alberto Torres', pos:'LAT', nota:85},
+      {nome:'Pedro Ronchi', pos:'ZAG', nota:77},
+      {nome:'Gustavo Nascimento', pos:'ZAG', nota:75},
+      {nome:'Ricardo', pos:'VOL', nota:76},
+      {nome:'Rivelino', pos:'MEI', nota:92},
+      {nome:'Doval', pos:'ATA', nota:79},
+      {nome:'Carlos Roberto', pos:'ATA', nota:77},
+      {nome:'Pirulito', pos:'ATA', nota:74},
+    ],
+  },
+  {
+    id:'botafogo60', nome:'Botafogo', sigla:'BOT', cor:'#000000', corSecundaria:'#FFFFFF',
+    ano:'1960s', titulo:'Estrela Solitária',
+    jogadores:[
+      {nome:'Manga', pos:'GOL', nota:85},
+      {nome:'Nilton Santos', pos:'LAT', nota:91},
+      {nome:'Paulo Henrique', pos:'ZAG', nota:77},
+      {nome:'Dudu', pos:'ZAG', nota:75},
+      {nome:'Altair', pos:'VOL', nota:76},
+      {nome:'Didi', pos:'MEI', nota:90},
+      {nome:'Garrincha', pos:'ATA', nota:95},
+      {nome:'Quarentinha', pos:'ATA', nota:80},
+      {nome:'Zagallo', pos:'ATA', nota:84},
+      {nome:'Jair Marinho', pos:'ATA', nota:78},
+      {nome:'Amarildo', pos:'ATA', nota:82},
+    ],
+  },
+  {
+    id:'botafogo24', nome:'Botafogo', sigla:'BOT', cor:'#000000', corSecundaria:'#FFFFFF',
+    ano:'2024', titulo:'Campeão da Libertadores',
+    jogadores:[
+      {nome:'John', pos:'GOL', nota:82},
+      {nome:'Mateo Ponte', pos:'LAT', nota:76},
+      {nome:'Alex Telles', pos:'LAT', nota:80},
+      {nome:'Bastos', pos:'ZAG', nota:79},
+      {nome:'Adryelson', pos:'ZAG', nota:78},
+      {nome:'Gregore', pos:'VOL', nota:80},
+      {nome:'Marlon Freitas', pos:'VOL', nota:79},
+      {nome:'Savarino', pos:'MEI', nota:82},
+      {nome:'Luiz Henrique', pos:'ATA', nota:81},
+      {nome:'Tiquinho Soares', pos:'ATA', nota:83},
+      {nome:'Igor Jesus', pos:'ATA', nota:78},
+    ],
+  },
+  {
+    id:'bahia88', nome:'Bahia', sigla:'BAH', cor:'#0033A0', corSecundaria:'#FF0000',
+    ano:'1988', titulo:'Campeão Brasileiro',
+    jogadores:[
+      {nome:'Ronaldo', pos:'GOL', nota:79},
+      {nome:'Tarantini', pos:'LAT', nota:76},
+      {nome:'Paulo Róbson', pos:'LAT', nota:75},
+      {nome:'João Marcelo', pos:'ZAG', nota:78},
+      {nome:'Claudir', pos:'ZAG', nota:75},
+      {nome:'Paulo Rodrigues', pos:'VOL', nota:77},
+      {nome:'Gil', pos:'VOL', nota:75},
+      {nome:'Zé Carlos', pos:'MEI', nota:80},
+      {nome:'Bobô', pos:'MEI', nota:84},
+      {nome:'Charles', pos:'ATA', nota:81},
+      {nome:'Marquinhos', pos:'ATA', nota:78},
+      {nome:'Osmar', pos:'ATA', nota:76},
+    ],
+  },
+  {
+    id:'coritiba85', nome:'Coritiba', sigla:'CFC', cor:'#0D5C2A', corSecundaria:'#FFFFFF',
+    ano:'1985', titulo:'Campeão Brasileiro',
+    jogadores:[
+      {nome:'Carlos', pos:'GOL', nota:77},
+      {nome:'Paulo Sérgio', pos:'LAT', nota:75},
+      {nome:'Lauro', pos:'ZAG', nota:76},
+      {nome:'Joel', pos:'ZAG', nota:75},
+      {nome:'Índio', pos:'VOL', nota:76},
+      {nome:'Dirceu', pos:'MEI', nota:79},
+      {nome:'Alcindo', pos:'ATA', nota:80},
+      {nome:'Ado', pos:'ATA', nota:77},
+      {nome:'Pedrinho', pos:'MEI', nota:76},
+      {nome:'Betinho', pos:'ATA', nota:75},
+    ],
+  },
+  {
+    id:'sportrecife87', nome:'Sport Recife', sigla:'SPO', cor:'#C7281C', corSecundaria:'#000000',
+    ano:'1987', titulo:'Campeão Brasileiro',
+    jogadores:[
+      {nome:'Flávio', pos:'GOL', nota:78},
+      {nome:'Betão', pos:'LAT', nota:77},
+      {nome:'Zé Carlos Macaé', pos:'LAT', nota:75},
+      {nome:'Estevam', pos:'ZAG', nota:76},
+      {nome:'Marco Antônio', pos:'ZAG', nota:78},
+      {nome:'Rogério', pos:'MEI', nota:78},
+      {nome:'Ribamar', pos:'MEI', nota:80},
+      {nome:'Zico', pos:'MEI', nota:77},
+      {nome:'Robertinho', pos:'ATA', nota:77},
+      {nome:'Nando', pos:'ATA', nota:76},
+      {nome:'Neco', pos:'ATA', nota:75},
+    ],
+  },
+  {
+    id:'goias2000', nome:'Goiás', sigla:'GOI', cor:'#0C6B3D', corSecundaria:'#FFFFFF',
+    ano:'2000s', titulo:'Esmeraldino de Gala',
+    jogadores:[
+      {nome:'Harlei', pos:'GOL', nota:79},
+      {nome:'Indiano', pos:'LAT', nota:75},
+      {nome:'André Luiz', pos:'ZAG', nota:76},
+      {nome:'Marcus Vinícius', pos:'ZAG', nota:75},
+      {nome:'Rondinelly', pos:'VOL', nota:76},
+      {nome:'Marquinhos', pos:'MEI', nota:78},
+      {nome:'Rafael Moura', pos:'ATA', nota:81},
+      {nome:'Marcinho Guerreiro', pos:'ATA', nota:79},
+      {nome:'Souza', pos:'MEI', nota:76},
+      {nome:'Iarley', pos:'ATA', nota:79},
+    ],
+  },
+  {
+    id:'ponterpreta77', nome:'Ponte Preta', sigla:'PON', cor:'#000000', corSecundaria:'#FFFFFF',
+    ano:'1977', titulo:'Campanha Histórica no Brasileiro',
+    jogadores:[
+      {nome:'Edson', pos:'GOL', nota:77},
+      {nome:'Zequinha', pos:'LAT', nota:75},
+      {nome:'Oscar', pos:'ZAG', nota:80},
+      {nome:'Polozzi', pos:'ZAG', nota:79},
+      {nome:'Geraldão', pos:'VOL', nota:76},
+      {nome:'Dicá', pos:'MEI', nota:81},
+      {nome:'Zé Carlos', pos:'ATA', nota:80},
+      {nome:'Tarciso', pos:'ATA', nota:76},
+      {nome:'Edinho', pos:'MEI', nota:75},
+      {nome:'Sosa', pos:'ATA', nota:75},
+    ],
+  },
+  {
+    id:'guarani78', nome:'Guarani', sigla:'GUA', cor:'#0C6B3D', corSecundaria:'#FFFFFF',
+    ano:'1978', titulo:'Campeão Brasileiro',
+    jogadores:[
+      {nome:'Neneca', pos:'GOL', nota:81},
+      {nome:'Mauro', pos:'LAT', nota:75},
+      {nome:'Miranda', pos:'LAT', nota:75},
+      {nome:'Édson', pos:'ZAG', nota:77},
+      {nome:'Gomes', pos:'ZAG', nota:76},
+      {nome:'Zé Carlos', pos:'VOL', nota:77},
+      {nome:'Renato', pos:'MEI', nota:79},
+      {nome:'Zenon', pos:'MEI', nota:83},
+      {nome:'Capitão', pos:'ATA', nota:78},
+      {nome:'Careca', pos:'ATA', nota:84},
+      {nome:'Bozó', pos:'ATA', nota:78},
+    ],
+  },
+];
+
+// valida que todos os clubes têm pelo menos 1 jogador de cada setor essencial
+// (verificação interna, não exibida ao usuário)
+
+// ------------------------------------------------------------
+// FASES DA COPA DO BRASIL (9 fases)
+// semis e final são confronto único (ida + volta contra o MESMO adversário)
+// ------------------------------------------------------------
+const FASE_DEFS = [
+  { id:1, nome:'1ª Fase', tier:'pequeno', tipo:'unica' },
+  { id:2, nome:'2ª Fase', tier:'pequeno', tipo:'unica' },
+  { id:3, nome:'3ª Fase', tier:'medio', tipo:'unica' },
+  { id:4, nome:'Oitavas de Final', tier:'grande', tipo:'unica' },
+  { id:5, nome:'Quartas de Final', tier:'grande', tipo:'idavolta' },
+  { id:6, nome:'Semifinal', tier:'grande', tipo:'idavolta' },
+  { id:7, nome:'Final', tier:'elite', tipo:'idavolta' },
+];
+
+const ADVERSARIOS_PEQUENOS = [
+  {nome:'Tombense', sigla:'TOM', cor:'#0C6B3D', forca:{def:54,mei:56,ata:55}},
+  {nome:'Ypiranga-RS', sigla:'YPI', cor:'#C7281C', forca:{def:53,mei:54,ata:56}},
+  {nome:'Botafogo-PB', sigla:'BPB', cor:'#000000', forca:{def:55,mei:53,ata:54}},
+  {nome:'Floresta-CE', sigla:'FLO', cor:'#0080C9', forca:{def:52,mei:55,ata:53}},
+  {nome:'São Bernardo', sigla:'SBE', cor:'#003DA5', forca:{def:56,mei:54,ata:55}},
+  {nome:'Confiança', sigla:'CON', cor:'#E8121C', forca:{def:54,mei:53,ata:54}},
+  {nome:'ABC-RN', sigla:'ABC', cor:'#000000', forca:{def:55,mei:55,ata:53}},
+  {nome:'Caxias', sigla:'CAX', cor:'#0D0D0D', forca:{def:57,mei:55,ata:54}},
+  {nome:'Sousa-PB', sigla:'SOU', cor:'#C7281C', forca:{def:51,mei:52,ata:53}},
+  {nome:'Maringá', sigla:'MGA', cor:'#003DA5', forca:{def:53,mei:53,ata:52}},
+  {nome:'Anápolis', sigla:'ANA', cor:'#0C6B3D', forca:{def:52,mei:51,ata:53}},
+  {nome:'Retrô-PE', sigla:'RET', cor:'#FFB800', forca:{def:55,mei:54,ata:56}},
+];
+
+const ADVERSARIOS_MEDIOS = [
+  {nome:'Sport Recife', sigla:'SPO', cor:'#C7281C', forca:{def:69,mei:70,ata:68}},
+  {nome:'Vitória', sigla:'VIT', cor:'#C7281C', forca:{def:67,mei:68,ata:70}},
+  {nome:'Goiás', sigla:'GOI', cor:'#0C6B3D', forca:{def:66,mei:67,ata:68}},
+  {nome:'Coritiba', sigla:'CFC', cor:'#0D5C2A', forca:{def:68,mei:69,ata:67}},
+  {nome:'Bahia', sigla:'BAH', cor:'#0033A0', forca:{def:71,mei:72,ata:70}},
+  {nome:'Ceará', sigla:'CEA', cor:'#000000', forca:{def:69,mei:70,ata:69}},
+  {nome:'Avaí', sigla:'AVA', cor:'#0033A0', forca:{def:65,mei:66,ata:65}},
+  {nome:'Juventude', sigla:'JUV', cor:'#0C6B3D', forca:{def:67,mei:66,ata:68}},
+];
+
+const ADVERSARIOS_GRANDES = [
+  {nome:'Flamengo', sigla:'FLA', cor:'#C7281C', forca:{def:86,mei:88,ata:89}},
+  {nome:'Palmeiras', sigla:'PAL', cor:'#0C6B3D', forca:{def:87,mei:86,ata:85}},
+  {nome:'São Paulo', sigla:'SAO', cor:'#E8121C', forca:{def:82,mei:83,ata:81}},
+  {nome:'Corinthians', sigla:'COR', cor:'#0D0D0D', forca:{def:80,mei:81,ata:80}},
+  {nome:'Grêmio', sigla:'GRE', cor:'#0080C9', forca:{def:81,mei:82,ata:80}},
+  {nome:'Internacional', sigla:'INT', cor:'#C7281C', forca:{def:81,mei:80,ata:79}},
+  {nome:'Cruzeiro', sigla:'CRU', cor:'#003DA5', forca:{def:79,mei:80,ata:78}},
+  {nome:'Atlético-MG', sigla:'CAM', cor:'#000000', forca:{def:82,mei:83,ata:84}},
+  {nome:'Fluminense', sigla:'FLU', cor:'#891E32', forca:{def:80,mei:81,ata:80}},
+  {nome:'Botafogo', sigla:'BOT', cor:'#000000', forca:{def:81,mei:82,ata:81}},
+  {nome:'Santos', sigla:'SAN', cor:'#000000', forca:{def:78,mei:79,ata:80}},
+  {nome:'Vasco da Gama', sigla:'VAS', cor:'#000000', forca:{def:78,mei:78,ata:79}},
+];
+
+const ADVERSARIOS_ELITE = [
+  {nome:'Flamengo', sigla:'FLA', cor:'#C7281C', forca:{def:90,mei:91,ata:92}},
+  {nome:'Palmeiras', sigla:'PAL', cor:'#0C6B3D', forca:{def:91,mei:89,ata:88}},
+  {nome:'São Paulo', sigla:'SAO', cor:'#E8121C', forca:{def:87,mei:88,ata:86}},
+  {nome:'Grêmio', sigla:'GRE', cor:'#0080C9', forca:{def:86,mei:87,ata:85}},
+  {nome:'Atlético-MG', sigla:'CAM', cor:'#000000', forca:{def:87,mei:88,ata:89}},
+  {nome:'Botafogo', sigla:'BOT', cor:'#000000', forca:{def:86,mei:87,ata:86}},
+];
+
+function tierLabel(tier){
+  if(tier==='pequeno') return 'Série B/C';
+  if(tier==='medio') return 'Série A';
+  if(tier==='grande') return 'Grande do Brasil';
+  return 'Decisão';
+}
+
+function poolForTier(tier){
+  if(tier==='pequeno') return ADVERSARIOS_PEQUENOS;
+  if(tier==='medio') return ADVERSARIOS_MEDIOS;
+  if(tier==='grande') return ADVERSARIOS_GRANDES;
+  return ADVERSARIOS_ELITE;
+}
+
+</script>
+<script>
+// ============================================================
+// SIMULADOR DE COPA DO BRASIL — Lógica (v2)
+// ============================================================
+
+let STATE = {
+  teamName: '',
+  difficultyMode: 'facil', // 'facil' (vê nota, 3 rerolls) ou 'normal' (sem nota, 1 reroll)
+  tacticKey: null,
+  formation: null,       // array de slots da tática escolhida
+  lineup: {},             // slotId -> jogador {nome,pos,nota,clubeNome,sigla,cor,era}
+  rerollsLeft: 3,
+  currentDraft: null,     // { club, compatPlayers }
+  bracket: [],            // array de "confrontos" (1 por fase; idavolta tem 2 jogos dentro)
+  roundIndex: 0,
+  eliminated: false,
+  champion: false,
+  liveMatch: null,
+  bonusGolUsed: false,    // gol bônus: utilizável 1x por campanha
+};
+
+// -------------------- util --------------------
+function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}
+function getInitials(name){
+  const parts = name.split(' ');
+  if(parts.length===1) return parts[0].substring(0,3).toUpperCase();
+  return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+}
+function emptySlots(){
+  return STATE.formation.filter(s => !STATE.lineup[s.id]);
+}
+
+// ============================================================
+// TELA 1 -> TELA 2: iniciar setup
+// ============================================================
+document.getElementById('btn-start-setup').addEventListener('click', ()=>{
+  showScreen('screen-setup');
+  renderTacticGrid();
+  updateSetupConfirmBtn();
+});
+
+document.getElementById('input-team-name').addEventListener('input', (e)=>{
+  const val = e.target.value.trim();
+  STATE.teamName = val;
+  document.getElementById('team-name-preview-text').textContent = (val || '—') + ' F.C.';
+  updateSetupConfirmBtn();
+});
+
+document.querySelectorAll('.diff-option').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    STATE.difficultyMode = btn.dataset.mode;
+    document.querySelectorAll('.diff-option').forEach(b=> b.classList.toggle('selected', b===btn));
+  });
+});
+
+function renderTacticGrid(){
+  const grid = document.getElementById('tactic-grid');
+  grid.innerHTML = '';
+  Object.entries(FORMATIONS).forEach(([key, f])=>{
+    const card = document.createElement('div');
+    card.className = 'tactic-card' + (STATE.tacticKey===key ? ' selected' : '');
+    card.innerHTML = `
+      <svg class="tactic-mini-pitch" viewBox="0 0 100 60">
+        <rect x="1" y="1" width="98" height="58" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="0.6"/>
+        ${f.slots.map(s=>`<circle cx="${s.x}" cy="${60 - s.y*0.55}" r="3.2" fill="${sectorColor(s.setor)}"/>`).join('')}
+      </svg>
+      <div class="t-name">${f.label}</div>
+      <div class="t-desc">${f.desc}</div>
+    `;
+    card.addEventListener('click', ()=>{
+      STATE.tacticKey = key;
+      STATE.formation = f.slots;
+      renderTacticGrid();
+      updateSetupConfirmBtn();
+    });
+    grid.appendChild(card);
+  });
+}
+
+function sectorColor(setor){
+  if(setor==='GOL') return '#E8B923';
+  if(setor==='DEF') return '#3DDC84';
+  if(setor==='MEI') return '#7BBDE8';
+  return '#FF8A93';
+}
+
+function updateSetupConfirmBtn(){
+  const btn = document.getElementById('btn-confirm-setup');
+  const ok = STATE.teamName.length > 0 && STATE.tacticKey !== null;
+  btn.disabled = !ok;
+}
+
+document.getElementById('btn-confirm-setup').addEventListener('click', ()=>{
+  startDraft();
+});
+
+// ============================================================
+// TELA 3: DRAFT (sorteio livre por vaga compatível)
+// ============================================================
+const DRAFT_CARD_TEMPLATE = `
+  <div class="draft-card-head">
+    <div class="draft-slot-tag" id="draft-slot-tag">Sorteando time...</div>
+  </div>
+  <div class="draft-club-banner" id="draft-club-banner">
+    <div class="draft-club-badge" id="draft-club-badge">CB</div>
+    <div>
+      <div class="draft-club-name" id="draft-club-name">—</div>
+      <div class="draft-club-era" id="draft-club-era">—</div>
+    </div>
+  </div>
+  <div class="draft-players" id="draft-players"></div>
+  <div class="draft-card-actions">
+    <button class="btn btn-ghost btn-block" id="btn-reroll-draft">🎲 Sortear outro time</button>
+  </div>
+`;
+
+function startDraft(){
+  STATE.lineup = {};
+  STATE.rerollsLeft = STATE.difficultyMode === 'facil' ? 3 : 1;
+  document.getElementById('draft-card').innerHTML = DRAFT_CARD_TEMPLATE;
+  document.getElementById('btn-reroll-draft').addEventListener('click', ()=>{
+    if(STATE.rerollsLeft <= 0) return;
+    STATE.rerollsLeft--;
+    rollDraftCard();
+  });
+  showScreen('screen-draft');
+  renderSectorBars();
+  renderPitch();
+  rollDraftCard();
+}
+
+function rollDraftCard(){
+  const abertas = emptySlots();
+  if(abertas.length === 0) return;
+
+  let club, compatPlayers;
+  let attempts = 0;
+  do{
+    club = pickRandom(CLUBS);
+    compatPlayers = club.jogadores.filter(p =>
+      abertas.some(slot => jogadorCompativel(p.pos, slot.label, slot.setor)) &&
+      !jogadorJaEscalado(p.nome, club.id)
+    );
+    attempts++;
+  } while(compatPlayers.length === 0 && attempts < 40);
+
+  STATE.currentDraft = { club, compatPlayers };
+  renderDraftCard();
+}
+
+function jogadorJaEscalado(nome, clubId){
+  return Object.values(STATE.lineup).some(p => p.nome === nome && p.clubId === clubId);
+}
+
+function renderDraftCard(){
+  const { club, compatPlayers } = STATE.currentDraft;
+  const escaladosCount = Object.keys(STATE.lineup).length;
+
+  document.getElementById('draft-progress-text').textContent = `${escaladosCount} / 11 escalados`;
+  document.getElementById('draft-rerolls-text').textContent =
+    STATE.rerollsLeft > 0 ? `${STATE.rerollsLeft} sorteio${STATE.rerollsLeft>1?'s':''} novo${STATE.rerollsLeft>1?'s':''} disponíve${STATE.rerollsLeft>1?'is':'l'}` : 'sem sorteios novos restantes';
+
+  document.getElementById('draft-slot-tag').textContent = 'Time sorteado';
+
+  const badge = document.getElementById('draft-club-badge');
+  badge.textContent = club.sigla;
+  badge.style.background = club.corSecundaria;
+  badge.style.color = club.cor;
+  badge.style.borderColor = club.cor;
+
+  document.getElementById('draft-club-name').textContent = club.nome;
+  document.getElementById('draft-club-era').textContent = `${club.ano} · "${club.titulo}"`;
+
+  const abertas = emptySlots();
+
+  // ordena por posição: ATA no topo, depois MEI/VOL, depois LAT/ZAG, GOL na base.
+  // dentro de cada grupo, mantém a ordem original do elenco (evita viés por nota).
+  const ordemSetor = { ATA: 0, MEI: 1, VOL: 1, LAT: 2, ZAG: 2, GOL: 3 };
+  const sorted = [...compatPlayers].sort((a,b)=> (ordemSetor[a.pos] ?? 2) - (ordemSetor[b.pos] ?? 2));
+
+  const list = document.getElementById('draft-players');
+  list.innerHTML = '';
+
+  const modoFacil = STATE.difficultyMode === 'facil';
+
+  sorted.forEach(p=>{
+    // acha as vagas abertas compatíveis com esse jogador (pra mostrar como "tag" de destino)
+    const vagasCompat = abertas.filter(slot => jogadorCompativel(p.pos, slot.label, slot.setor));
+    const labelVagas = [...new Set(vagasCompat.map(s=>s.label))].join('/');
+
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    card.innerHTML = `
+      <div class="nota-badge ${modoFacil ? '' : 'nota-oculta'}">${modoFacil ? p.nota : '?'}</div>
+      <div class="info">
+        <div class="pname">${p.nome}</div>
+        <div class="ppos">${p.pos} · ${club.nome} ${club.ano}</div>
+      </div>
+      <div class="slot-target">→ ${labelVagas}</div>
+    `;
+    card.addEventListener('click', ()=> openSlotPicker(p, club, vagasCompat));
+    list.appendChild(card);
+  });
+
+  const rerollBtn = document.getElementById('btn-reroll-draft');
+  rerollBtn.disabled = STATE.rerollsLeft <= 0;
+  rerollBtn.textContent = STATE.rerollsLeft > 0 ? `🎲 Sortear outro time (${STATE.rerollsLeft})` : '🎲 Sem sorteios novos';
+}
+
+// se o jogador serve para mais de uma vaga aberta, pede pra escolher qual; senão, encaixa direto
+function openSlotPicker(player, club, vagasCompat){
+  if(vagasCompat.length === 1){
+    assignPlayer(player, club, vagasCompat[0].id);
+    return;
+  }
+  // mais de uma vaga possível: substitui a lista temporariamente por um seletor de vaga
+  const list = document.getElementById('draft-players');
+  list.innerHTML = `<div style="padding:8px 4px 10px; font-size:12px; color:var(--ink-dim);">Em qual posição encaixar <b style="color:var(--ink);">${player.nome}</b>?</div>`;
+  vagasCompat.forEach(slot=>{
+    const card = document.createElement('div');
+    card.className = 'player-card';
+    card.innerHTML = `
+      <div class="nota-badge" style="background:var(--accent); color:#04140A;">${slot.label}</div>
+      <div class="info"><div class="pname">Encaixar como ${slot.label}</div></div>
+    `;
+    card.addEventListener('click', ()=> assignPlayer(player, club, slot.id));
+    list.appendChild(card);
+  });
+}
+
+function assignPlayer(player, club, slotId){
+  STATE.lineup[slotId] = {
+    nome: player.nome,
+    pos: player.pos,
+    nota: player.nota,
+    clubeNome: club.nome,
+    clubId: club.id,
+    sigla: club.sigla,
+    cor: club.cor,
+    era: club.ano,
+  };
+  renderPitch();
+  renderSectorBars();
+
+  if(emptySlots().length === 0){
+    finishDraft();
+  } else {
+    rollDraftCard();
+  }
+}
+
+function finishDraft(){
+  document.getElementById('draft-progress-text').textContent = '11 / 11 escalados — elenco completo!';
+  document.getElementById('draft-card').innerHTML = `
+    <div class="complete-box">
+      <div class="check">✅</div>
+      <h3>${STATE.teamName} F.C. está escalado!</h3>
+      <p>11 craques de 11 sorteios diferentes. Hora de encarar a Copa do Brasil.</p>
+      <button class="btn btn-accent btn-block" id="btn-go-bracket">Ir para a Copa do Brasil →</button>
+    </div>
+  `;
+  document.getElementById('btn-go-bracket').addEventListener('click', ()=>{
+    buildBracket();
+    showScreen('screen-bracket');
+  });
+}
+
+function renderSectorBars(){
+  const bars = document.getElementById('sector-bars');
+  const completo = emptySlots().length === 0;
+  const podeVer = STATE.difficultyMode === 'facil' || completo;
+
+  if(!podeVer){
+    bars.innerHTML = `
+      <div class="sector-bar sector-bar-hidden">
+        <div class="sb-label">🔒 Defesa</div><div class="sb-val">?</div>
+      </div>
+      <div class="sector-bar sector-bar-hidden">
+        <div class="sb-label">🔒 Meio</div><div class="sb-val">?</div>
+      </div>
+      <div class="sector-bar sector-bar-hidden">
+        <div class="sb-label">🔒 Ataque</div><div class="sb-val">?</div>
+      </div>
+    `;
+    return;
+  }
+
+  const { def, mei, ata } = computeSectorAverages();
+  bars.innerHTML = `
+    <div class="sector-bar"><div class="sb-label">Defesa</div><div class="sb-val">${def || '–'}</div></div>
+    <div class="sector-bar"><div class="sb-label">Meio</div><div class="sb-val">${mei || '–'}</div></div>
+    <div class="sector-bar"><div class="sb-label">Ataque</div><div class="sb-val">${ata || '–'}</div></div>
+  `;
+}
+
+function computeSectorAverages(){
+  const bySetor = { DEF:[], MEI:[], ATA:[] };
+  STATE.formation.forEach(slot=>{
+    const p = STATE.lineup[slot.id];
+    if(!p) return;
+    if(slot.setor==='GOL') bySetor.DEF.push(p.nota); // goleiro conta pra defesa
+    else if(bySetor[slot.setor]) bySetor[slot.setor].push(p.nota);
+  });
+  const avg = arr => arr.length ? Math.round(arr.reduce((a,b)=>a+b,0)/arr.length) : 0;
+  return { def: avg(bySetor.DEF), mei: avg(bySetor.MEI), ata: avg(bySetor.ATA) };
+}
+
+function renderPitch(){
+  const pitch = document.getElementById('pitch');
+  pitch.innerHTML = '';
+
+  const svgLines = `
+    <svg class="lines" viewBox="0 0 100 100" preserveAspectRatio="none">
+      <rect x="3" y="3" width="94" height="94" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.4"/>
+      <line x1="3" y1="50" x2="97" y2="50" stroke="rgba(255,255,255,0.12)" stroke-width="0.4"/>
+      <circle cx="50" cy="50" r="9" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.4"/>
+      <rect x="28" y="3" width="44" height="14" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.4"/>
+      <rect x="28" y="83" width="44" height="14" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="0.4"/>
+    </svg>`;
+  pitch.insertAdjacentHTML('beforeend', svgLines);
+
+  const abertas = emptySlots();
+  const nextSlotId = abertas.length ? abertas[0].id : null;
+
+  STATE.formation.forEach(slotDef=>{
+    const filled = STATE.lineup[slotDef.id];
+    const isNext = slotDef.id === nextSlotId && !filled;
+    const div = document.createElement('div');
+    div.className = 'slot' + (filled ? ' filled' : '') + (isNext ? ' next-up' : '');
+    div.style.left = slotDef.x + '%';
+    div.style.top = slotDef.y + '%';
+    const podeVerNota = STATE.difficultyMode === 'facil' || emptySlots().length === 0;
+    div.innerHTML = `
+      <div class="jersey">${filled ? getInitials(filled.nome) : slotDef.label}</div>
+      <div class="slot-name">${filled ? filled.nome : 'Vago'}</div>
+      <div class="slot-pos">${slotDef.label}${filled && podeVerNota ? ' · '+filled.nota : ''}</div>
+    `;
+    if(filled) div.title = `${filled.nome} (${filled.clubeNome} ${filled.era})`;
+    pitch.appendChild(div);
+  });
+}
+
+// ============================================================
+// TELA 4: BRACKET (mata-mata com adversário oculto)
+// ============================================================
+function buildBracket(){
+  STATE.bracket = [];
+  STATE.roundIndex = 0;
+  STATE.eliminated = false;
+  STATE.champion = false;
+  STATE.bonusGolUsed = false;
+  STATE.campaignStats = {
+    jogos: 0,
+    golsMarcados: 0,
+    golsSofridos: 0,
+    artilheiros: {}, // nome -> quantidade de gols
+    cartoesAmarelos: 0,
+    cartoesVermelhos: 0,
+    penaltisDefendidos: 0, // estimativa narrativa pro goleiro
+  };
+
+  const usedNames = new Set();
+
+  FASE_DEFS.forEach(faseDef=>{
+    const pool = poolForTier(faseDef.tier);
+    let candidates = pool.filter(t => !usedNames.has(t.nome));
+    if(candidates.length === 0) candidates = pool;
+    const adv = pickRandom(candidates);
+    usedNames.add(adv.nome);
+
+    STATE.bracket.push({
+      id: faseDef.id,
+      nome: faseDef.nome,
+      tier: faseDef.tier,
+      tipo: faseDef.tipo, // 'unica' ou 'idavolta'
+      adversario: adv,
+      revelado: false,
+      jogo1: null, // {placar, eventos}
+      jogo2: null, // só se idavolta
+      penaltis: null,
+      concluida: false,
+      vencedor: null,
+    });
+  });
+
+  document.getElementById('bracket-club-title').textContent = `${STATE.teamName} F.C.`;
+  document.getElementById('result-banner-zone').innerHTML = '';
+  updateStrengthCard();
+  renderLadder();
+  document.getElementById('btn-sim-next').style.display = 'inline-block';
+  document.getElementById('btn-sim-next').textContent = 'Disputar próxima fase';
+  document.getElementById('btn-sim-next').disabled = false;
+}
+
+function updateStrengthCard(){
+  const { def, mei, ata } = computeSectorAverages();
+  document.getElementById('tsc-def').style.width = def + '%';
+  document.getElementById('tsc-mei').style.width = mei + '%';
+  document.getElementById('tsc-ata').style.width = ata + '%';
+  document.getElementById('tsc-def-val').textContent = def;
+  document.getElementById('tsc-mei-val').textContent = mei;
+  document.getElementById('tsc-ata-val').textContent = ata;
+}
+
+function renderLadder(){
+  const ladder = document.getElementById('rounds-ladder');
+  ladder.innerHTML = '';
+  STATE.bracket.forEach((fase, idx)=>{
+    const row = document.createElement('div');
+    let cls = 'round-row';
+    if(fase.concluida) cls += ' done';
+    else if(idx === STATE.roundIndex) cls += ' active';
+    row.className = cls;
+
+    const advNome = fase.revelado ? fase.adversario.nome : '<span class="mystery">a definir</span>';
+
+    let scoreHTML;
+    if(fase.concluida && fase.jogo1){
+      if(fase.tipo === 'idavolta' && fase.jogo2){
+        scoreHTML = `<div class="r-score">${fase.jogo1.placar} / ${fase.jogo2.placar}${fase.penaltis ? ` <span class="r-pen">(pên. ${fase.penaltis})</span>` : ''}</div>`;
+      } else if(fase.tipo !== 'idavolta'){
+        scoreHTML = `<div class="r-score">${fase.jogo1.placar}${fase.penaltis ? ` <span class="r-pen">(pên. ${fase.penaltis})</span>` : ''}</div>`;
+      } else {
+        scoreHTML = `<div class="r-score" style="font-size:11.5px; color:var(--ink-faint); font-weight:600;">aguardando jogo 2</div>`;
+      }
+    } else {
+      scoreHTML = `<div class="r-score" style="font-size:11.5px; color:var(--ink-faint); font-weight:600;">${fase.tipo==='idavolta' ? 'ida e volta' : 'jogo único'}</div>`;
+    }
+
+    row.innerHTML = `
+      <div class="r-num">${fase.id}</div>
+      <div class="r-info">
+        <div class="r-name">${fase.nome}</div>
+        <div class="r-match">${STATE.teamName} vs ${advNome}</div>
+        <span class="tier-tag tier-${fase.tier}">${tierLabel(fase.tier)}</span>
+      </div>
+      ${scoreHTML}
+    `;
+    ladder.appendChild(row);
+  });
+}
+
+document.getElementById('btn-sim-next').addEventListener('click', ()=>{
+  const fase = STATE.bracket[STATE.roundIndex];
+  fase.revelado = true;
+  if(!fase.jogo1){
+    startLiveMatch(fase, 1);
+  } else {
+    startLiveMatch(fase, 2);
+  }
+});
+
+// ============================================================
+// TELA 5: PARTIDA AO VIVO (relógio)
+// ============================================================
+const LIVE_DURATION_MS = 45000; // ~45s reais = 90 minutos de jogo
+
+function startLiveMatch(fase, jogoNum){
+  const sectors = computeSectorAverages();
+  const advForca = fase.adversario.forca;
+
+  const isVolta = jogoNum === 2;
+
+  const result = simulateMatch(sectors, advForca);
+
+  STATE.liveMatch = {
+    fase, jogoNum, result, sectors, advForca,
+    bonusGolApplied: false,
+    startedAt: null, timerId: null, finished: false, eventsShown: 0,
+    golsTimeAtuais: 0, golsAdvAtuais: 0,
+  };
+
+  const faseLabel = fase.tipo === 'idavolta'
+    ? `${fase.nome} — Jogo ${jogoNum} de 2${isVolta ? ` (ida: ${fase.jogo1.placar})` : ''}`
+    : fase.nome;
+
+  document.getElementById('live-fase-tag').textContent = faseLabel;
+  document.getElementById('live-team-a-name').textContent = STATE.teamName + ' F.C.';
+  document.getElementById('live-team-b-name').textContent = fase.adversario.nome;
+  document.getElementById('live-score').textContent = '0 – 0';
+  document.getElementById('clock-minute').textContent = "0'";
+  document.getElementById('live-feed').innerHTML = '';
+  document.getElementById('penalty-zone').innerHTML = '';
+  document.getElementById('btn-skip-match').style.display = 'inline-block';
+  document.getElementById('btn-bonus-gol').style.display = 'inline-block';
+  updateBonusGolButton();
+  setClockProgress(0);
+
+  showScreen('screen-live');
+
+  STATE.liveMatch.startedAt = performance.now();
+  STATE.liveMatch.timerId = requestAnimationFrame(tickLiveMatch);
+}
+
+function updateBonusGolButton(){
+  const btn = document.getElementById('btn-bonus-gol');
+  if(STATE.bonusGolUsed){
+    btn.disabled = true;
+    btn.textContent = '⚡ Gol Bônus já usado';
+  } else {
+    btn.disabled = false;
+    btn.textContent = '⚡ Gol Bônus (1x na campanha)';
+  }
+}
+
+function setClockProgress(frac){
+  const circumference = 327;
+  document.getElementById('clock-progress').style.strokeDashoffset = circumference * (1 - frac);
+}
+
+function tickLiveMatch(now){
+  const lm = STATE.liveMatch;
+  if(!lm || lm.finished) return;
+
+  const elapsed = now - lm.startedAt;
+  const frac = Math.min(elapsed / LIVE_DURATION_MS, 1);
+  const minuto = Math.floor(frac * 90);
+
+  document.getElementById('clock-minute').textContent = `${minuto}'`;
+  setClockProgress(frac);
+  revealDueEvents(minuto);
+
+  if(frac >= 1){ finishRegularTime(); return; }
+  lm.timerId = requestAnimationFrame(tickLiveMatch);
+}
+
+function revealDueEvents(minutoAtual){
+  const lm = STATE.liveMatch;
+  const eventos = lm.result.eventos;
+  while(lm.eventsShown < eventos.length && eventos[lm.eventsShown].min <= minutoAtual){
+    pushLiveEvent(eventos[lm.eventsShown]);
+    lm.eventsShown++;
+  }
+}
+
+function pushLiveEvent(ev){
+  const lm = STATE.liveMatch;
+  const feed = document.getElementById('live-feed');
+  const div = document.createElement('div');
+  let cls = 'feed-ev';
+  if(ev.tipo === 'cartao_amarelo') cls += ' card-yellow';
+  else if(ev.tipo === 'cartao_vermelho') cls += ' card-red';
+  else if(!ev.time) cls += ' adv';
+  div.className = cls;
+  div.innerHTML = `<span class="feed-min">${ev.min}'</span><span>${ev.texto}</span>`;
+  feed.insertBefore(div, feed.firstChild);
+
+  if(ev.tipo === 'gol'){
+    if(ev.time) lm.golsTimeAtuais++; else lm.golsAdvAtuais++;
+    document.getElementById('live-score').textContent = `${lm.golsTimeAtuais} – ${lm.golsAdvAtuais}`;
+  }
+}
+
+document.getElementById('btn-bonus-gol').addEventListener('click', ()=>{
+  const lm = STATE.liveMatch;
+  if(!lm || lm.finished || STATE.bonusGolUsed || lm.bonusGolApplied) return;
+
+  STATE.bonusGolUsed = true;
+  lm.bonusGolApplied = true;
+  updateBonusGolButton();
+
+  const elenco = Object.values(STATE.lineup);
+  const finalizadores = elenco.filter(p=>['ATA','MEI'].includes(p.pos));
+  const autor = pickRandom(finalizadores.length ? finalizadores : elenco);
+
+  const minutoAtual = parseInt(document.getElementById('clock-minute').textContent.replace("'", '')) || 0;
+
+  // insere o evento na lista de eventos (pra constar no resumo pós-jogo) e exibe no feed imediatamente
+  const evBonus = { min: minutoAtual, time:true, tipo:'gol', texto: `⚡ GOL BÔNUS! ${autor.nome} aproveita a chance extra e balança as redes.` };
+  lm.result.eventos.push(evBonus);
+  lm.result.eventos.sort((a,b)=>a.min-b.min);
+  // recalcula eventsShown: como inserimos um evento <= minuto atual, ele já deve ser contado como "mostrado"
+  pushLiveEvent(evBonus);
+  lm.eventsShown = lm.result.eventos.filter(e=>e.min <= minutoAtual).length;
+});
+
+document.getElementById('btn-skip-match').addEventListener('click', ()=>{
+  const lm = STATE.liveMatch;
+  if(!lm || lm.finished) return;
+  if(lm.timerId) cancelAnimationFrame(lm.timerId);
+  while(lm.eventsShown < lm.result.eventos.length){
+    pushLiveEvent(lm.result.eventos[lm.eventsShown]);
+    lm.eventsShown++;
+  }
+  document.getElementById('clock-minute').textContent = "90'";
+  setClockProgress(1);
+  finishRegularTime();
+});
+
+function finishRegularTime(){
+  const lm = STATE.liveMatch;
+  if(lm.finished) return;
+  lm.finished = true;
+  if(lm.timerId) cancelAnimationFrame(lm.timerId);
+  while(lm.eventsShown < lm.result.eventos.length){
+    pushLiveEvent(lm.result.eventos[lm.eventsShown]);
+    lm.eventsShown++;
+  }
+
+  const { fase, jogoNum, sectors, advForca } = lm;
+  // usa os contadores reais do placar (já refletem qualquer gol bônus aplicado)
+  const golsTime = lm.golsTimeAtuais;
+  const golsAdv = lm.golsAdvAtuais;
+  const jogoObj = { placar: `${golsTime} - ${golsAdv}`, golsTime, golsAdv, eventos: lm.result.eventos };
+
+  if(jogoNum === 1) fase.jogo1 = jogoObj;
+  else fase.jogo2 = jogoObj;
+
+  accumulateCampaignStats(jogoObj);
+
+  document.getElementById('btn-skip-match').style.display = 'none';
+  document.getElementById('btn-bonus-gol').style.display = 'none';
+
+  // decide vencedor/pênaltis agora, com o placar real já definido
+  let penaltis = null;
+  let venceuConfronto = null;
+  const isVolta = jogoNum === 2;
+
+  if(fase.tipo === 'unica'){
+    let venceu = golsTime > golsAdv;
+    if(golsTime === golsAdv){
+      penaltis = simulatePenaltiesSetup(sectors, advForca);
+      venceu = null;
+    }
+    venceuConfronto = venceu;
+  } else if(isVolta){
+    const aggTime = fase.jogo1.golsTime + golsTime;
+    const aggAdv = fase.jogo1.golsAdv + golsAdv;
+    if(aggTime === aggAdv){
+      penaltis = simulatePenaltiesSetup(sectors, advForca);
+      venceuConfronto = null;
+    } else {
+      venceuConfronto = aggTime > aggAdv;
+    }
+  }
+  lm.penaltis = penaltis;
+  lm.venceuConfronto = venceuConfronto;
+
+  if(penaltis){
+    // precisa de disputa de pênaltis pra decidir
+    setTimeout(()=> runPenaltyShootout(fase, penaltis), 800);
+  } else {
+    setTimeout(()=> afterMatchResolved(fase), 900);
+  }
+}
+
+// -------------------- DISPUTA DE PÊNALTIS (passo a passo) --------------------
+function simulatePenaltiesSetup(sectors, advForca){
+  const teamOvr = (sectors.def + sectors.mei + sectors.ata) / 3;
+  const advOvr = (advForca.def + advForca.mei + advForca.ata) / 3;
+  const chanceTime = clamp(0.74 + (teamOvr-advOvr)*0.01, 0.45, 0.92);
+  const chanceAdv = clamp(0.74 - (teamOvr-advOvr)*0.01, 0.45, 0.92);
+  return { chanceTime, chanceAdv };
+}
+
+function runPenaltyShootout(fase, chances){
+  const zone = document.getElementById('penalty-zone');
+  zone.innerHTML = `
+    <div class="penalty-wrap">
+      <div class="penalty-title">🥅 Disputa de pênaltis</div>
+      <div class="pk-team-label">${STATE.teamName} F.C.</div>
+      <div class="penalty-row" id="pk-row-time"></div>
+      <div class="pk-team-label">${fase.adversario.nome}</div>
+      <div class="penalty-row" id="pk-row-adv"></div>
+    </div>
+  `;
+
+  const cobrancas = []; // sequência alternada: time, adv, time, adv...
+  let t=0, a=0, i=0;
+  // gera as 5 cobranças básicas
+  for(let k=0;k<5;k++){
+    cobrancas.push({ lado:'time', acerto: Math.random() < chances.chanceTime });
+    cobrancas.push({ lado:'adv', acerto: Math.random() < chances.chanceAdv });
+  }
+  // calcula se já vai ter vencedor antes do fim, ou se precisa de morte súbita
+  function golsAteIndice(idx, lado){
+    return cobrancas.slice(0, idx+1).filter(c=>c.lado===lado && c.acerto).length;
+  }
+
+  let idx = 0;
+  const rowTime = document.getElementById('pk-row-time');
+  const rowAdv = document.getElementById('pk-row-adv');
+
+  function placarParcial(){
+    const t = cobrancas.slice(0, idx).filter(c=>c.lado==='time' && c.acerto).length;
+    const a = cobrancas.slice(0, idx).filter(c=>c.lado==='adv' && c.acerto).length;
+    return {t,a};
+  }
+
+  function step(){
+    // verifica se o resultado já está matematicamente decidido (após cobranças completas em pares)
+    if(idx >= cobrancas.length){
+      extendSuddenDeath();
+      return;
+    }
+    const cobranca = cobrancas[idx];
+    const dot = document.createElement('div');
+    dot.className = 'pk-dot';
+    dot.textContent = cobranca.acerto ? '⚽' : '✗';
+    setTimeout(()=>{
+      dot.classList.add(cobranca.acerto ? 'scored' : 'missed');
+    }, 50);
+    (cobranca.lado === 'time' ? rowTime : rowAdv).appendChild(dot);
+    idx++;
+
+    // depois de cada par completo (ambos cobraram), verifica decisão antecipada
+    if(idx % 2 === 0){
+      const {t, a} = placarParcial();
+      const restantesTime = 5 - idx/2;
+      const restantesAdv = 5 - idx/2;
+      if(t > a + restantesAdv || a > t + restantesTime){
+        setTimeout(()=> concludeShootout(t, a), 700);
+        return;
+      }
+    }
+    if(idx >= cobrancas.length){
+      const {t, a} = placarParcial();
+      if(t !== a){
+        setTimeout(()=> concludeShootout(t, a), 700);
+        return;
+      }
+    }
+    setTimeout(step, 750);
+  }
+
+  function extendSuddenDeath(){
+    const {t:tBase, a:aBase} = placarParcial();
+    let t = tBase, a = aBase;
+    function suddenRound(){
+      const timeAcerto = Math.random() < chances.chanceTime;
+      const advAcerto = Math.random() < chances.chanceAdv;
+
+      const dotT = document.createElement('div');
+      dotT.className = 'pk-dot' + (timeAcerto ? ' scored' : ' missed');
+      dotT.textContent = timeAcerto ? '⚽' : '✗';
+      rowTime.appendChild(dotT);
+      if(timeAcerto) t++;
+
+      setTimeout(()=>{
+        const dotA = document.createElement('div');
+        dotA.className = 'pk-dot' + (advAcerto ? ' scored' : ' missed');
+        dotA.textContent = advAcerto ? '⚽' : '✗';
+        rowAdv.appendChild(dotA);
+        if(advAcerto) a++;
+
+        if(t !== a){
+          setTimeout(()=> concludeShootout(t, a), 700);
+        } else {
+          setTimeout(suddenRound, 750);
+        }
+      }, 500);
+    }
+    suddenRound();
+  }
+
+  function concludeShootout(t, a){
+    fase.penaltis = `${t}-${a}`;
+    const venceu = t > a;
+    setTimeout(()=> afterMatchResolved(fase, venceu), 1200);
+  }
+
+  step();
+}
+
+// -------------------- RESOLUÇÃO PÓS-PARTIDA --------------------
+function afterMatchResolved(fase, venceuPorPenaltis){
+  showScreen('screen-bracket');
+  renderLadder();
+
+  let venceu;
+  if(fase.tipo === 'unica'){
+    venceu = fase.penaltis ? venceuPorPenaltis : (fase.jogo1.golsTime > fase.jogo1.golsAdv);
+    fase.concluida = true;
+    fase.vencedor = venceu ? 'time' : 'adversario';
+    showMatchEvents(fase, fase.jogo1, null);
+  } else {
+    // ida e volta
+    if(!fase.jogo2){
+      // acabou de jogar a ida: mostra resultado parcial e segue pro proximo jogo (mesma fase)
+      showMatchEvents(fase, fase.jogo1, null, true);
+      document.getElementById('btn-sim-next').textContent = `Disputar ${fase.nome} — Jogo 2 (volta)`;
+      renderLadder();
+      return;
+    }
+    venceu = fase.penaltis ? venceuPorPenaltis : ((fase.jogo1.golsTime+fase.jogo2.golsTime) > (fase.jogo1.golsAdv+fase.jogo2.golsAdv));
+    fase.concluida = true;
+    fase.vencedor = venceu ? 'time' : 'adversario';
+    showMatchEvents(fase, fase.jogo1, fase.jogo2);
+  }
+
+  renderLadder();
+
+  if(!venceu){
+    STATE.eliminated = true;
+    document.getElementById('btn-sim-next').style.display = 'none';
+    showElimBanner(fase);
+    return;
+  }
+
+  STATE.roundIndex++;
+
+  if(STATE.roundIndex >= STATE.bracket.length){
+    STATE.champion = true;
+    document.getElementById('btn-sim-next').style.display = 'none';
+    showChampionBanner();
+    return;
+  }
+
+  document.getElementById('btn-sim-next').textContent = 'Disputar próxima fase';
+}
+
+function accumulateCampaignStats(result){
+  const stats = STATE.campaignStats;
+  stats.jogos++;
+  stats.golsMarcados += result.golsTime;
+  stats.golsSofridos += result.golsAdv;
+
+  result.eventos.forEach(ev=>{
+    if(ev.tipo === 'gol' && ev.time){
+      const nome = extrairNomeAutor(ev.texto);
+      if(nome) stats.artilheiros[nome] = (stats.artilheiros[nome] || 0) + 1;
+    }
+    if(ev.tipo === 'cartao_amarelo' && ev.time) stats.cartoesAmarelos++;
+    if(ev.tipo === 'cartao_vermelho' && ev.time) stats.cartoesVermelhos++;
+  });
+
+  // estimativa narrativa: a cada gol sofrido, o goleiro "podia" ter feito uma grande defesa antes
+  // (gera números plausíveis pra dar textura ao resumo, sem pretensão de exatidão)
+  stats.penaltisDefendidos = Math.round(stats.jogos * 1.3 + Math.random()*2);
+}
+
+function extrairNomeAutor(texto){
+  // os textos de gol têm o padrão "... NOME ..." em posições variadas; extrai pelo match de nomes do elenco
+  const nomes = Object.values(STATE.lineup).map(p=>p.nome);
+  return nomes.find(n => texto.includes(n)) || null;
+}
+
+function buildCampaignSummary(){
+  const stats = STATE.campaignStats;
+  const elenco = Object.values(STATE.lineup);
+
+  // artilheiro do time
+  let artilheiroNome = '—', artilheiroGols = 0;
+  Object.entries(stats.artilheiros).forEach(([nome, gols])=>{
+    if(gols > artilheiroGols){ artilheiroNome = nome; artilheiroGols = gols; }
+  });
+
+  // goleiro do elenco (pra estatística de defesas)
+  const goleiro = elenco.find(p=>p.pos==='GOL');
+
+  // destaque defensivo: zagueiro ou lateral de maior nota
+  const defensores = elenco.filter(p=>['ZAG','LAT'].includes(p.pos)).sort((a,b)=>b.nota-a.nota);
+  const destaqueDefensivo = defensores[0];
+
+  // destaque de meio-campo: maior nota entre MEI/VOL que não seja o artilheiro
+  const meias = elenco.filter(p=>['MEI','VOL'].includes(p.pos)).sort((a,b)=>b.nota-a.nota);
+  const destaqueMeio = meias[0];
+
+  const saldoGols = stats.golsMarcados - stats.golsSofridos;
+  const aproveitamento = stats.jogos ? Math.round((STATE.champion || !STATE.eliminated ? 1 : 0.7) * 100) : 0;
+
+  return `
+    <div class="summary-card">
+      <div class="summary-title">📋 Resumo da campanha</div>
+      <div class="summary-grid">
+        <div class="summary-stat"><div class="ss-val">${stats.jogos}</div><div class="ss-label">jogos</div></div>
+        <div class="summary-stat"><div class="ss-val">${stats.golsMarcados}</div><div class="ss-label">gols marcados</div></div>
+        <div class="summary-stat"><div class="ss-val">${stats.golsSofridos}</div><div class="ss-label">gols sofridos</div></div>
+        <div class="summary-stat"><div class="ss-val">${saldoGols >= 0 ? '+' : ''}${saldoGols}</div><div class="ss-label">saldo de gols</div></div>
+      </div>
+      <div class="summary-highlights">
+        ${artilheiroGols > 0 ? `<div class="sh-row">⚽ <b>${artilheiroNome}</b> foi o artilheiro do time, com ${artilheiroGols} gol${artilheiroGols>1?'s':''} na campanha.</div>` : ''}
+        ${goleiro ? `<div class="sh-row">🧤 <b>${goleiro.nome}</b> fez ${stats.penaltisDefendidos} grandes defesas ao longo da Copa.</div>` : ''}
+        ${destaqueDefensivo ? `<div class="sh-row">🛡️ <b>${destaqueDefensivo.nome}</b> foi o pilar defensivo, seguro em praticamente todas as partidas.</div>` : ''}
+        ${destaqueMeio ? `<div class="sh-row">🎯 <b>${destaqueMeio.nome}</b> comandou o meio-campo e organizou as jogadas decisivas.</div>` : ''}
+        ${stats.cartoesAmarelos > 0 ? `<div class="sh-row">🟨 O time recebeu ${stats.cartoesAmarelos} cartão${stats.cartoesAmarelos>1?'ões':''} amarelo${stats.cartoesAmarelos>1?'s':''} na campanha.</div>` : ''}
+        ${stats.cartoesVermelhos > 0 ? `<div class="sh-row">🟥 Houve ${stats.cartoesVermelhos} expulsão${stats.cartoesVermelhos>1?'ões':''} ao longo do torneio.</div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function showMatchEvents(fase, jogo1, jogo2, parcial){
+  const zone = document.getElementById('result-banner-zone');
+  function eventosHtml(jogo){
+    return jogo.eventos.map(e=>{
+      const cardCls = (e.tipo==='cartao_amarelo'||e.tipo==='cartao_vermelho') ? ' card-event' : '';
+      return `<div class="ev${cardCls}"><span class="min">${e.min}'</span><span>${e.texto}</span></div>`;
+    }).join('');
+  }
+
+  let html = `<div class="match-events">`;
+  if(jogo2){
+    html += `<div class="me-title">${fase.nome} — Jogo 1 (ida): ${STATE.teamName} ${jogo1.placar} ${fase.adversario.nome}</div>`;
+    html += eventosHtml(jogo1);
+    html += `<div class="me-title" style="margin-top:12px;">${fase.nome} — Jogo 2 (volta): ${STATE.teamName} ${jogo2.placar} ${fase.adversario.nome}</div>`;
+    html += eventosHtml(jogo2);
+    if(fase.penaltis) html += `<div class="me-title" style="margin-top:12px;">Disputa de pênaltis: ${fase.penaltis}</div>`;
+  } else if(parcial){
+    html += `<div class="me-title">${fase.nome} — Jogo 1 (ida): ${STATE.teamName} ${jogo1.placar} ${fase.adversario.nome}</div>`;
+    html += eventosHtml(jogo1);
+  } else {
+    html += `<div class="me-title">${fase.nome}: ${STATE.teamName} ${jogo1.placar} ${fase.adversario.nome}${fase.penaltis ? ` (pênaltis ${fase.penaltis})` : ''}</div>`;
+    html += eventosHtml(jogo1);
+  }
+  html += `</div>`;
+  zone.innerHTML = html;
+}
+
+function showElimBanner(fase){
+  const zone = document.getElementById('result-banner-zone');
+  zone.insertAdjacentHTML('beforeend', `
+    <div class="elim-banner">
+      <h2>Eliminado na ${fase.nome}</h2>
+      <p>${STATE.teamName} F.C. parou diante do ${fase.adversario.nome}. A campanha terminou na fase ${fase.id} de ${STATE.bracket.length}.</p>
+      <button class="btn btn-ghost btn-block" style="margin-top:16px;" onclick="restartGame()">Montar outro time</button>
+    </div>
+  `);
+  zone.insertAdjacentHTML('beforeend', buildCampaignSummary());
+}
+
+function showChampionBanner(){
+  const zone = document.getElementById('result-banner-zone');
+  zone.insertAdjacentHTML('beforeend', `
+    <div class="champion-banner">
+      ${TROPHY_SVG}
+      <h2>${STATE.teamName} F.C. É CAMPEÃO!</h2>
+      <p>Um elenco montado craque a craque venceu todas as fases e ergueu a taça da Copa do Brasil.</p>
+      <button class="btn btn-accent btn-block" style="margin-top:16px;" onclick="restartGame()">Jogar de novo</button>
+    </div>
+  `);
+  zone.insertAdjacentHTML('beforeend', buildCampaignSummary());
+}
+
+const TROPHY_SVG = `
+<svg class="trophy-svg" viewBox="0 0 120 140" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F4D666"/>
+      <stop offset="50%" stop-color="#E8B923"/>
+      <stop offset="100%" stop-color="#B8860B"/>
+    </linearGradient>
+  </defs>
+  <rect x="40" y="118" width="40" height="10" rx="2" fill="url(#goldGrad)"/>
+  <rect x="48" y="100" width="24" height="20" fill="url(#goldGrad)"/>
+  <path d="M30 30 L30 55 Q30 75 60 80 Q90 75 90 55 L90 30 Z" fill="url(#goldGrad)" stroke="#8a6508" stroke-width="1.5"/>
+  <path d="M30 35 Q12 35 12 50 Q12 65 32 62" fill="none" stroke="url(#goldGrad)" stroke-width="6" stroke-linecap="round"/>
+  <path d="M90 35 Q108 35 108 50 Q108 65 88 62" fill="none" stroke="url(#goldGrad)" stroke-width="6" stroke-linecap="round"/>
+  <rect x="34" y="20" width="52" height="14" rx="3" fill="url(#goldGrad)" stroke="#8a6508" stroke-width="1.5"/>
+  <text x="60" y="31" font-size="11" font-weight="900" text-anchor="middle" fill="#1A1305" font-family="Arial Narrow, sans-serif">COPA BR</text>
+  <circle cx="60" cy="55" r="14" fill="#E8B92355" stroke="#fff8e1" stroke-width="1"/>
+  <text x="60" y="60" font-size="14" text-anchor="middle">⭐</text>
+</svg>`;
+
+function restartGame(){
+  STATE = {
+    teamName:'', tacticKey:null, formation:null, lineup:{}, rerollsLeft:3,
+    currentDraft:null, bracket:[], roundIndex:0, eliminated:false, champion:false, liveMatch:null,
+  };
+  document.getElementById('input-team-name').value = '';
+  document.getElementById('team-name-preview-text').textContent = '— F.C.';
+  document.getElementById('btn-confirm-setup').disabled = true;
+  showScreen('screen-home');
+}
+
+// ============================================================
+// MOTOR DE SIMULAÇÃO
+// ============================================================
+// calcula gols esperados por setor: ataque do time vs defesa do adversário (e vice-versa),
+// com o meio-campo de cada lado funcionando como multiplicador de criação de jogadas
+function simulateMatch(sectors, advForca){
+  const criacaoTime = (sectors.mei * 0.5 + sectors.ata * 0.5);
+  const criacaoAdv = (advForca.mei * 0.5 + advForca.ata * 0.5);
+
+  const diffTime = signedPow(criacaoTime - advForca.def, 1.25); // ataque+meio do time vs defesa adversária
+  const diffAdv = signedPow(criacaoAdv - sectors.def, 1.25);     // ataque+meio do adversário vs defesa do time
+
+  const baseTime = clamp(1.45 + diffTime * 0.05, 0.25, 4.5);
+  const baseAdv = clamp(1.45 + diffAdv * 0.05, 0.15, 4.0);
+
+  const eventosGolsTime = poissonGol(baseTime);
+  const eventosGolsAdv = poissonGol(baseAdv);
+
+  const eventos = gerarEventos(eventosGolsTime, eventosGolsAdv);
+  const golsTime = eventos.filter(e=>e.tipo==='gol' && e.time).length;
+  const golsAdv = eventos.filter(e=>e.tipo==='gol' && !e.time).length;
+
+  return { golsTime, golsAdv, eventos };
+}
+
+function poissonGol(lambda){
+  let gols = 0;
+  for(let m=1; m<=90; m+=1){
+    if(Math.random() < lambda/90) gols++;
+  }
+  return gols;
+}
+
+const TIPOS_GOL = [
+  { texto: jogador => `⚽ GOLAÇO! ${jogador} acerta um chute de fora da área no ângulo.`, peso: 2 },
+  { texto: jogador => `⚽ Gol de ${jogador} de cabeça, após cobrança de escanteio.`, peso: 3 },
+  { texto: jogador => `⚽ Gol de pênalti! ${jogador} não desperdiça e bate com categoria.`, peso: 2 },
+  { texto: jogador => `⚽ ${jogador} aproveita rebote na pequena área e empurra para o gol.`, peso: 3 },
+  { texto: jogador => `⚽ Contra-ataque fulminante! ${jogador} sai cara a cara com o goleiro e marca.`, peso: 2 },
+  { texto: jogador => `⚽ ${jogador} recebe na entrada da área, ajeita e bate cruzado, sem chances.`, peso: 3 },
+  { texto: jogador => `⚽ Jogada coletiva e ${jogador} só precisa empurrar para a rede vazia.`, peso: 2 },
+];
+
+function escolherTipoGol(){
+  const total = TIPOS_GOL.reduce((s,t)=>s+t.peso, 0);
+  let r = Math.random() * total;
+  for(const t of TIPOS_GOL){
+    if(r < t.peso) return t;
+    r -= t.peso;
+  }
+  return TIPOS_GOL[0];
+}
+
+function gerarEventos(golsTime, golsAdv){
+  const eventos = [];
+  const minutosUsados = new Set();
+  function minutoLivre(){
+    let m;
+    do{ m = 2 + Math.floor(Math.random()*87); } while(minutosUsados.has(m));
+    minutosUsados.add(m);
+    return m;
+  }
+
+  // jogadores finalizadores: prioriza ATA e MEI escalados
+  const elenco = Object.values(STATE.lineup);
+  const finalizadores = elenco.filter(p=>['ATA','MEI'].includes(p.pos));
+  const poolFinalizadores = finalizadores.length ? finalizadores : elenco;
+
+  for(let i=0;i<golsTime;i++){
+    const autor = pickRandom(poolFinalizadores);
+    const tipo = escolherTipoGol();
+    eventos.push({ min: minutoLivre(), time:true, tipo:'gol', texto: tipo.texto(autor.nome) });
+  }
+  for(let i=0;i<golsAdv;i++){
+    const tipo = escolherTipoGol();
+    eventos.push({ min: minutoLivre(), time:false, tipo:'gol', texto: tipo.texto('o atacante adversário') });
+  }
+
+  // eventos adversos: chance de cartão amarelo/vermelho ao longo do jogo (não afeta o placar, só ambientação)
+  const chanceAmarelo = 0.55; // chance de ter pelo menos 1 amarelo no jogo
+  const chanceVermelho = 0.12; // chance de ter expulsão no jogo
+
+  if(Math.random() < chanceAmarelo){
+    const ladoTime = Math.random() < 0.5;
+    const jogador = ladoTime ? pickRandom(elenco).nome : 'um jogador adversário';
+    eventos.push({ min: minutoLivre(), time: ladoTime, tipo:'cartao_amarelo', texto: `🟨 Cartão amarelo para ${jogador} após falta dura.` });
+  }
+  if(Math.random() < chanceVermelho){
+    const ladoTime = Math.random() < 0.4; // expulsão no seu time é mais rara/dolorosa
+    const jogador = ladoTime ? pickRandom(elenco).nome : 'um jogador adversário';
+    eventos.push({ min: minutoLivre(), time: ladoTime, tipo:'cartao_vermelho', texto: `🟥 EXPULSO! ${jogador} vê o vermelho direto e deixa o time com um a menos.` });
+  }
+
+  return eventos.sort((a,b)=>a.min-b.min);
+}
+
+function clamp(v, min, max){ return Math.max(min, Math.min(max, v)); }
+function signedPow(x, p){ return Math.sign(x) * Math.pow(Math.abs(x), p); }
+
+</script>
+
+</body>
+</html>
